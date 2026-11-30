@@ -1,51 +1,37 @@
-import jwt_decode from "jwt-decode";
-// types
-import { APIGatewayProxyEvent, UserRoles } from "../types";
-import { logger } from "../debugging/debug-lib";
+import { StateAbbr } from "../constants/constants";
+import { User, UserRoles } from "../types";
 
-interface DecodedToken {
-  "custom:cms_roles": UserRoles;
-  "custom:cms_state": string | undefined;
-  sub?: string;
-}
+/** These roles are allowed to read data for any state */
+const statelessRoles = [
+  UserRoles.ADMIN,
+  UserRoles.APPROVER,
+  UserRoles.HELP_DESK,
+  UserRoles.INTERNAL,
+];
 
-export const hasPermissions = (
-  event: APIGatewayProxyEvent,
-  allowedRoles: UserRoles[],
-  state?: string
-) => {
-  let isAllowed = false;
-  // decode the idToken
-  if (event?.headers?.["x-api-key"]) {
-    const decoded = jwt_decode(event.headers["x-api-key"]) as DecodedToken;
-    logger.debug(`Requesting user has sub '${decoded.sub}'`);
-    const idmUserRoles = decoded["custom:cms_roles"];
-    const idmUserState = decoded["custom:cms_state"];
-    const mfpUserRole = idmUserRoles
-      ?.split(",")
-      .find((role) => role.includes("mdctmfp")) as UserRoles;
+const adminRoles = [UserRoles.ADMIN, UserRoles.APPROVER];
 
-    isAllowed =
-      allowedRoles.includes(mfpUserRole) &&
-      (!state || idmUserState?.includes(state))!;
-  }
-
-  return isAllowed;
+export const isAdminUser = (user: User) => {
+  return adminRoles.includes(user.role);
 };
 
-export const isAuthorizedToFetchState = (
-  event: APIGatewayProxyEvent,
-  state: string
-) => {
-  // If this is a state user for the matching state, authorize them.
-  if (hasPermissions(event, [UserRoles.STATE_USER], state)) {
+export const canReadState = (user: User, state: StateAbbr) => {
+  if (statelessRoles.includes(user.role)) {
     return true;
   }
+  if (user.role == UserRoles.STATE_USER && user.state === state) {
+    return true;
+  }
+  return false;
+};
 
-  const nonStateUserRoles = Object.values(UserRoles).filter(
-    (role) => role !== UserRoles.STATE_USER
-  );
+export const canWriteState = (user: User, state: StateAbbr) => {
+  if (user.role == UserRoles.STATE_USER && user.state === state) {
+    return true;
+  }
+  return false;
+};
 
-  // If they are any other user type, they don't need to belong to this state.
-  return hasPermissions(event, nonStateUserRoles);
+export const canWriteBanner = (user: User) => {
+  return user.role == UserRoles.ADMIN;
 };

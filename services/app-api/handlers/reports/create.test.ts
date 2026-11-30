@@ -18,10 +18,11 @@ import {
   putReportMetadata,
   putReportFieldData,
 } from "../../storage/reports";
-// types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { authenticatedUser } from "../../utils/auth/authentication";
 import { copyFieldDataFromSource } from "../../utils/other/copy";
 import { getOrCreateFormTemplate } from "../../utils/formTemplates/formTemplates";
+// types
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
 
 vi.mock("../../storage/reports", () => ({
@@ -49,9 +50,17 @@ vi.mock("../../utils/formTemplates/formTemplates", () => ({
   },
 });
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.STATE_USER,
+  state: "AL",
+  email: "state@test.com",
+  fullName: "state user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn().mockReturnValue(true),
-  isAuthorizedToFetchState: vi.fn().mockReturnValue(true),
+  canWriteState: vi.fn().mockReturnValue(true),
 }));
 
 const wpMockProxyEvent = {
@@ -148,7 +157,7 @@ describe("Test createReport API method", () => {
   });
 
   test("Test report creation by a state user without access to a report type throws 403 error", async () => {
-    vi.spyOn(authFunctions, "hasPermissions").mockReturnValueOnce(false);
+    vi.spyOn(authFunctions, "canWriteState").mockReturnValueOnce(false);
     const res = await createReport(wpCreationEvent, null);
     expect(res.statusCode).toBe(StatusCodes.Forbidden);
     expect(res.body).toContain(error.UNAUTHORIZED);

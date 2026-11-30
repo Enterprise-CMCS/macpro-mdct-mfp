@@ -17,11 +17,11 @@ import {
   putReportFieldData,
   putReportMetadata,
 } from "../../storage/reports";
-import * as mockAuthUtil from "../../utils/auth/authorization";
+import { authenticatedUser } from "../../utils/auth/authentication";
+import { canWriteState } from "../../utils/auth/authorization";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
-import { hasPermissions } from "../../utils/auth/authorization";
 
 vi.mock("../../storage/reports", () => ({
   getReportFieldData: vi.fn(),
@@ -31,8 +31,17 @@ vi.mock("../../storage/reports", () => ({
   putReportMetadata: vi.fn(),
 }));
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.STATE_USER,
+  state: "CO",
+  email: "state@test.com",
+  fullName: "state user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn(() => {}),
+  canWriteState: vi.fn().mockReturnValue(true),
 }));
 
 const mockProxyEvent: APIGatewayProxyEvent = {
@@ -85,11 +94,6 @@ const updateEventWithInvalidData: APIGatewayProxyEvent = {
 };
 
 describe("Test updateReport API method", () => {
-  beforeAll(() => {
-    // pass state auth check
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValue(true);
-  });
-
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -140,7 +144,7 @@ describe("Test updateReport API method", () => {
   });
 
   test("Test attempted report update without permissions returns 403", async () => {
-    (hasPermissions as Mock).mockReturnValueOnce(false);
+    (canWriteState as Mock).mockReturnValueOnce(false);
     const res = await updateReport(submissionEvent, null);
     expect(res.statusCode).toBe(StatusCodes.Forbidden);
     expect(res.body).toContain(error.UNAUTHORIZED);

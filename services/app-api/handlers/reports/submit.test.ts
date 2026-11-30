@@ -19,8 +19,9 @@ import {
   putReportFieldData,
   putReportMetadata,
 } from "../../storage/reports";
+import { authenticatedUser } from "../../utils/auth/authentication";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
 
 mockClient(DynamoDBDocumentClient);
@@ -33,8 +34,17 @@ vi.mock("../../storage/reports", () => ({
   putReportMetadata: vi.fn(),
 }));
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.STATE_USER,
+  state: "NJ",
+  email: "state@test.com",
+  fullName: "state user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn().mockReturnValue(true),
+  canWriteState: vi.fn().mockReturnValue(true),
 }));
 
 const testSubmitEvent: APIGatewayProxyEvent = {

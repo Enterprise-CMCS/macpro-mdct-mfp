@@ -5,9 +5,10 @@ import { proxyEvent } from "../../utils/testing/proxyEvent";
 import { mockWPReport } from "../../utils/testing/setupTest";
 import { error } from "../../utils/constants/constants";
 import { getReportMetadata, putReportMetadata } from "../../storage/reports";
-import * as mockAuthUtil from "../../utils/auth/authorization";
+import { authenticatedUser } from "../../utils/auth/authentication";
+import { isAdminUser } from "../../utils/auth/authorization";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
 
 vi.mock("../../storage/reports", () => ({
@@ -15,8 +16,16 @@ vi.mock("../../storage/reports", () => ({
   putReportMetadata: vi.fn(),
 }));
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.ADMIN,
+  email: "admin@test.com",
+  fullName: "admin user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn(() => {}),
+  isAdminUser: vi.fn().mockReturnValue(true),
 }));
 
 const mockProxyEvent: APIGatewayProxyEvent = {
@@ -40,7 +49,6 @@ describe("Test approveReport method", () => {
   });
 
   test("Test approve report passes with valid data", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(true);
     (getReportMetadata as Mock).mockResolvedValue(mockWPReport);
     const res: any = await approveReport(approveEvent, null);
     const body = JSON.parse(res.body);
@@ -64,7 +72,6 @@ describe("Test approveReport method", () => {
   });
 
   test("Test approve report with no existing record returns 404", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(true);
     (getReportMetadata as Mock).mockResolvedValue(undefined);
     const res = await approveReport(approveEvent, null);
     expect(res.statusCode).toBe(StatusCodes.NotFound);
@@ -72,7 +79,7 @@ describe("Test approveReport method", () => {
   });
 
   test("Test approve report without admin permissions returns 403", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(false);
+    (isAdminUser as Mock).mockReturnValueOnce(false);
     (getReportMetadata as Mock).mockResolvedValue(undefined);
     const res = await approveReport(approveEvent, null);
     expect(res.statusCode).toBe(StatusCodes.Forbidden);
@@ -80,7 +87,6 @@ describe("Test approveReport method", () => {
   });
 
   test("Test approve report gives dynamo errors nicer messages", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(true);
     (getReportMetadata as Mock).mockResolvedValue(mockWPReport);
     (putReportMetadata as Mock).mockImplementation(() => {
       throw new Error("A scary message about Dynamo internals 👻");
