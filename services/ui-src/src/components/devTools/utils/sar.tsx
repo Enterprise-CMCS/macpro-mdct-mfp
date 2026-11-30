@@ -17,10 +17,9 @@ export const fillSARPage = (template: ReportRoute, fieldData: AnyObject) => {
       {
         if ("form" in template) {
           const entries =
-            template.form?.fields.map((field) => [
-              field.id,
-              getAnswerFromField(field),
-            ]) ?? [];
+            template.form?.fields.flatMap((field) =>
+              getAnswerFromField(field)
+            ) ?? [];
           const newFields = Object.fromEntries(entries);
           return { ...newFields };
         }

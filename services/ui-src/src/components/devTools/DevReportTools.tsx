@@ -62,6 +62,7 @@ export const DevReportTools = () => {
       case "SAR":
         return fillSARPage(route, fieldData);
     }
+    return fieldData;
   };
 
   const renderView = () => {
