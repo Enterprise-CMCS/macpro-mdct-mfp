@@ -3,10 +3,11 @@ import { useStore } from "utils";
 import { Button, Text } from "@chakra-ui/react";
 import { ReportContext } from "components/reports/ReportProvider";
 import { useContext, useState } from "react";
-import { ReportRoute, ReportStatus } from "types";
+import { ReportRoute, ReportStatus, ReportType } from "types";
 import { fillWorkPlanPage } from "./utils/wp";
 import { fillSARPage } from "./utils/sar";
 import { AnyObject } from "yup/lib/types";
+import { fillFinancialPage } from "./utils/financial";
 
 const saveReport = async (
   report: { reportType: string; state: string; id: string },
@@ -57,10 +58,12 @@ export const DevReportTools = () => {
 
   const getReportAnswers = (route: ReportRoute, fieldData: AnyObject) => {
     switch (report!.reportType) {
-      case "WP":
+      case ReportType.WP:
         return fillWorkPlanPage(route, fieldData);
-      case "SAR":
+      case ReportType.SAR:
         return fillSARPage(route, fieldData);
+      case ReportType.FINANCIAL_REPORT:
+        return fillFinancialPage(route, fieldData);
     }
     return fieldData;
   };

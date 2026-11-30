@@ -11,6 +11,7 @@ export const getAnswerFromField = (field: FormField | FormLayoutElement) => {
       }
       return [[field.id, "mock text"]];
     case "number":
+      if (field?.props?.mask === "percentage") return [[field.id, 25]];
       return [[field.id, 1234]];
     case "date":
       return [[field.id, "02/02/2026"]];
