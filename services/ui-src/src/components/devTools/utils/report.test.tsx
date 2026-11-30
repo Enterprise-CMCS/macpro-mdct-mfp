@@ -29,7 +29,12 @@ describe("Test dev report functions", () => {
           choices: [{ id: "check-1", label: "checkbox 1" }],
         },
         validation: "",
-        answer: [{ key: "mock-checkbox-check-1", value: "checkbox 1" }],
+        answer: [
+          [
+            "mock-checkbox",
+            [{ key: "mock-checkbox-check-1", value: "checkbox 1" }],
+          ],
+        ],
       },
       {
         id: "mock-dynamic",
@@ -39,10 +44,15 @@ describe("Test dev report functions", () => {
         },
         validation: "",
         answer: [
-          {
-            id: mockDynamicFieldId,
-            name: "mock dynamic 1",
-          },
+          [
+            "mock-dynamic",
+            [
+              {
+                id: mockDynamicFieldId,
+                name: "mock dynamic 1",
+              },
+            ],
+          ],
         ],
       },
       {
@@ -52,12 +62,14 @@ describe("Test dev report functions", () => {
           choices: [{ id: "radio-1", label: "radio 1" }],
         },
         validation: "",
-        answer: [{ key: "mock-radio-radio-1", value: "radio 1" }],
+        answer: [
+          ["mock-radio", [{ key: "mock-radio-radio-1", value: "radio 1" }]],
+        ],
       },
       {
         id: "mock-bad-type",
         type: "fake",
-        answer: undefined,
+        answer: [],
       },
     ];
 

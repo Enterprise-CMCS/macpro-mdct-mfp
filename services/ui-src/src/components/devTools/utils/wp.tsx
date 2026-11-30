@@ -71,7 +71,6 @@ export const fillWorkPlanPage = (
             initiative_wpTopic: [topic],
             type: "initiative",
             ...overlayFields,
-            defineInitiative_expectedStartDate_value: "02/02/2022",
             defineInitiative_targetPopulations:
               checkboxTargetPopulation(fieldData),
           }));
