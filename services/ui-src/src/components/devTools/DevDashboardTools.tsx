@@ -70,29 +70,36 @@ export const DevDashboardTools = ({ reload, state, reportType }: Props) => {
       >
         Approve Report
       </Button>
-      <Divider />
-      <Text fontWeight="bold">Delete a Report</Text>
-      <Select
-        placeholder="Select a report to delete"
-        onChange={(e: ChangeEvent<HTMLSelectElement>) => {
-          setReportIdForDelete(e.target.value);
-        }}
-        aria-label="select a report to delete"
-      >
-        {reportsByState.map((report) => (
-          <option key={`${report.id}`} value={`${report.id}`}>
-            {report.submissionName}
-          </option>
-        ))}
-      </Select>
-      <Button onClick={onDeleteReport} disabled={!reportIdForDelete || loading}>
-        Delete Report
-      </Button>
-      <Divider />
-      <Text>Delete all the reports for {reportType}</Text>
-      <Button onClick={onDeleteAll} disabled={loading}>
-        Delete All Reports
-      </Button>
+      {reportType !== ReportType.SAR && (
+        <>
+          <Divider />
+          <Text fontWeight="bold">Delete a Report</Text>
+          <Select
+            placeholder="Select a report to delete"
+            onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+              setReportIdForDelete(e.target.value);
+            }}
+            aria-label="select a report to delete"
+          >
+            {reportsByState.map((report) => (
+              <option key={`${report.id}`} value={`${report.id}`}>
+                {report.submissionName}
+              </option>
+            ))}
+          </Select>
+          <Button
+            onClick={onDeleteReport}
+            disabled={!reportIdForDelete || loading}
+          >
+            Delete Report
+          </Button>
+          <Divider />
+          <Text>Delete all the reports for {reportType}</Text>
+          <Button onClick={onDeleteAll} disabled={loading}>
+            Delete All Reports
+          </Button>
+        </>
+      )}
     </>
   );
 };
