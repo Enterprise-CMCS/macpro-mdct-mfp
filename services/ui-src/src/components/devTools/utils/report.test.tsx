@@ -26,7 +26,13 @@ describe("Test dev report functions", () => {
         id: "mock-checkbox",
         type: "checkbox",
         props: {
-          choices: [{ id: "check-1", label: "checkbox 1" }],
+          choices: [
+            {
+              id: "check-1",
+              label: "checkbox 1",
+              children: [{ id: "mock-child-textbox", type: "text" }],
+            },
+          ],
         },
         validation: "",
         answer: [
@@ -34,6 +40,7 @@ describe("Test dev report functions", () => {
             "mock-checkbox",
             [{ key: "mock-checkbox-check-1", value: "checkbox 1" }],
           ],
+          ["mock-child-textbox", "mock text"],
         ],
       },
       {
@@ -56,14 +63,30 @@ describe("Test dev report functions", () => {
         ],
       },
       {
+        id: "mock-url",
+        type: "text",
+        props: {
+          label: "url 1",
+        },
+        validation: "url",
+        answer: [["mock-url", "https://www.test.com"]],
+      },
+      {
         id: "mock-radio",
         type: "radio",
         props: {
-          choices: [{ id: "radio-1", label: "radio 1" }],
+          choices: [
+            {
+              id: "radio-1",
+              label: "radio 1",
+              children: [{ id: "mock-child-textbox", type: "text" }],
+            },
+          ],
         },
         validation: "",
         answer: [
           ["mock-radio", [{ key: "mock-radio-radio-1", value: "radio 1" }]],
+          ["mock-child-textbox", "mock text"],
         ],
       },
       {
