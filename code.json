@@ -23,7 +23,7 @@
   "disclaimerURL": "",
   "disclaimerText": "",
   "vcs": "git",
-  "laborHours": 15351,
+  "laborHours": 15408,
   "reuseFrequency": {
     "forks": 2,
     "clones": 0
@@ -53,8 +53,8 @@
   "partners": [],
   "date": {
     "created": "2023-02-02T15:07:39Z",
-    "lastModified": "2026-10-29T13:38:19Z",
-    "metadataLastUpdated": "2026-11-01T00:03:14.949Z"
+    "lastModified": "2026-11-10T21:47:45Z",
+    "metadataLastUpdated": "2026-12-01T00:03:11.856Z"
   },
   "tags": [
     "mdct"
