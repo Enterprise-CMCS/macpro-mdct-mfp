@@ -72,6 +72,13 @@ export const DevDashboardTools = ({ reload, state, reportType }: Props) => {
       </Button>
       <Divider />
       <Text fontWeight="bold">Delete a Report</Text>
+      {reportType === ReportType.SAR && (
+        <Text>
+          Note: When removing a SAR report, it currently does not reset it's
+          attachment to the WP. You will need to delete the WP report and redo
+          the process again. Will fix in future iteration.
+        </Text>
+      )}
       <Select
         placeholder="Select a report to delete"
         onChange={(e: ChangeEvent<HTMLSelectElement>) => {

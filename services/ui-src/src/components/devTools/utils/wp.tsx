@@ -71,7 +71,6 @@ export const fillWorkPlanPage = (
             initiative_wpTopic: [topic],
             type: "initiative",
             ...overlayFields,
-            defineInitiative_expectedStartDate_value: "02/02/2022",
             defineInitiative_targetPopulations:
               checkboxTargetPopulation(fieldData),
           }));
@@ -88,14 +87,14 @@ export const fillWorkPlanPage = (
       {
         if ("form" in template) {
           const entries =
-            template.form?.fields.map((field) => [
-              field.id,
-              getAnswerFromField(field),
-            ]) ?? [];
+            template.form?.fields.flatMap((field) =>
+              getAnswerFromField(field)
+            ) ?? [];
           const newFields = Object.fromEntries(entries);
           return { ...fieldData, ...newFields };
         }
       }
       return fieldData;
   }
+  return [];
 };

@@ -26,10 +26,22 @@ describe("Test dev report functions", () => {
         id: "mock-checkbox",
         type: "checkbox",
         props: {
-          choices: [{ id: "check-1", label: "checkbox 1" }],
+          choices: [
+            {
+              id: "check-1",
+              label: "checkbox 1",
+              children: [{ id: "mock-child-textbox", type: "text" }],
+            },
+          ],
         },
         validation: "",
-        answer: [{ key: "mock-checkbox-check-1", value: "checkbox 1" }],
+        answer: [
+          [
+            "mock-checkbox",
+            [{ key: "mock-checkbox-check-1", value: "checkbox 1" }],
+          ],
+          ["mock-child-textbox", "mock text"],
+        ],
       },
       {
         id: "mock-dynamic",
@@ -39,25 +51,48 @@ describe("Test dev report functions", () => {
         },
         validation: "",
         answer: [
-          {
-            id: mockDynamicFieldId,
-            name: "mock dynamic 1",
-          },
+          [
+            "mock-dynamic",
+            [
+              {
+                id: mockDynamicFieldId,
+                name: "mock dynamic 1",
+              },
+            ],
+          ],
         ],
+      },
+      {
+        id: "mock-url",
+        type: "text",
+        props: {
+          label: "url 1",
+        },
+        validation: "url",
+        answer: [["mock-url", "https://www.test.com"]],
       },
       {
         id: "mock-radio",
         type: "radio",
         props: {
-          choices: [{ id: "radio-1", label: "radio 1" }],
+          choices: [
+            {
+              id: "radio-1",
+              label: "radio 1",
+              children: [{ id: "mock-child-textbox", type: "text" }],
+            },
+          ],
         },
         validation: "",
-        answer: [{ key: "mock-radio-radio-1", value: "radio 1" }],
+        answer: [
+          ["mock-radio", [{ key: "mock-radio-radio-1", value: "radio 1" }]],
+          ["mock-child-textbox", "mock text"],
+        ],
       },
       {
         id: "mock-bad-type",
         type: "fake",
-        answer: undefined,
+        answer: [],
       },
     ];
 

@@ -110,7 +110,6 @@ describe("Test dev wp functions", () => {
           ],
           type: "initiative",
           "overlay-1": "mock text",
-          defineInitiative_expectedStartDate_value: "02/02/2022",
           defineInitiative_targetPopulations: [],
         },
       ],
