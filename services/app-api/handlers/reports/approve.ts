@@ -1,11 +1,11 @@
 import handler from "../handler-lib";
 // utils
 import { error } from "../../utils/constants/constants";
-import { hasPermissions } from "../../utils/auth/authorization";
+import { isAdminUser } from "../../utils/auth/authorization";
 import { parseSpecificReportParameters } from "../../utils/auth/parameters";
 import { getReportMetadata, putReportMetadata } from "../../storage/reports";
 // types
-import { ReportStatus, ReportType, State, UserRoles } from "../../utils/types";
+import { ReportStatus, ReportType, State } from "../../utils/types";
 import {
   badRequest,
   forbidden,
@@ -42,7 +42,7 @@ const updateReportForApproval = async (
   return ok(updatedReport);
 };
 
-export const approveReport = handler(async (event) => {
+export const approveReport = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state, id } =
     parseSpecificReportParameters(event);
   if (!allParamsValid) {
@@ -50,7 +50,7 @@ export const approveReport = handler(async (event) => {
   }
 
   // Return a 403 status if the user is not an admin.
-  if (!hasPermissions(event, [UserRoles.ADMIN, UserRoles.APPROVER])) {
+  if (!isAdminUser(user)) {
     return forbidden(error.UNAUTHORIZED);
   }
 

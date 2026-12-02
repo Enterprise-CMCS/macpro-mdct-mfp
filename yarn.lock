@@ -8168,6 +8168,7 @@ __metadata:
     "@types/object-hash": "npm:^3.0.3"
     "@types/prompts": "npm:^2.4.9"
     "@vitest/coverage-v8": "npm:^4.1.5"
+    aws-jwt-verify: "npm:^5.2.1"
     aws-lambda: "npm:^1.0.7"
     aws-sdk-client-mock: "npm:~4.1.0"
     dompurify: "npm:^3.4.12"
@@ -8333,6 +8334,13 @@ __metadata:
   bin:
     cdk: bin/cdk
   checksum: 10c0/fefe7f67e8ab71123d86f8d46425a442eb95de3469a07db45d12be2d860184a31815961ebccf9b14592b83cf0cef82a7c99ebf42b63b5e7140a569d24c675028
+  languageName: node
+  linkType: hard
+
+"aws-jwt-verify@npm:^5.2.1":
+  version: 5.2.1
+  resolution: "aws-jwt-verify@npm:5.2.1"
+  checksum: 10c0/f1944ddf28ffab0dc347abe130d4c41a912f282ab4686156c42c20c5b081545b7a9b1851e7749acf5153709d2e0cb77e7a21c6db8c32c381f6a8df3c0b495c44
   languageName: node
   linkType: hard
 

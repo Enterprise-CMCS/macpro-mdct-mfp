@@ -1,6 +1,6 @@
 import handler from "../handler-lib";
 import { error } from "../../utils/constants/constants";
-import { badRequest, forbidden, ok } from "../../utils/responses/response-lib";
+import { badRequest, ok } from "../../utils/responses/response-lib";
 import {
   parseSpecificReportParameters,
   parseStateReportParameters,
@@ -10,16 +10,11 @@ import {
   deleteReportFromDatabase,
   queryReportMetadatasForState,
 } from "../../storage/reports";
-import { hasPermissions } from "../../utils/auth/authorization";
-import { UserRoles } from "../../utils/types";
 
 //should not be callable if dev tool is not enabled
 export const deleteReport = handler(async (event) => {
-  const { allParamsValid, state } = parseSpecificReportParameters(event);
+  const { allParamsValid } = parseSpecificReportParameters(event);
 
-  if (!hasPermissions(event, [UserRoles.STATE_USER], state)) {
-    return forbidden(error.UNAUTHORIZED);
-  }
   if (!allParamsValid) {
     return badRequest(error.NO_KEY);
   }
@@ -39,9 +34,6 @@ export const deleteReportsForState = handler(async (event) => {
   const { allParamsValid, reportType, state } =
     parseStateReportParameters(event);
 
-  if (!hasPermissions(event, [UserRoles.STATE_USER], state)) {
-    return forbidden(error.UNAUTHORIZED);
-  }
   if (!allParamsValid) {
     return badRequest(error.NO_KEY);
   }

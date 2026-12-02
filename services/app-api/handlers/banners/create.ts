@@ -1,11 +1,10 @@
 import handler from "../handler-lib";
 import { randomUUID } from "node:crypto";
 // types
-import { UserRoles } from "../../utils/types";
 import { number, object, string } from "yup";
 // utils
 import { putBanner } from "../../storage/banners";
-import { hasPermissions } from "../../utils/auth/authorization";
+import { canWriteBanner } from "../../utils/auth/authorization";
 import { error } from "../../utils/constants/constants";
 import { validateData } from "../../utils/validation/validation";
 import {
@@ -23,8 +22,8 @@ const validationSchema = object().shape({
   endDate: number().required(),
 });
 
-export const createBanner = handler(async (event, _context) => {
-  if (!hasPermissions(event, [UserRoles.ADMIN])) {
+export const createBanner = handler(async (event, user, _context) => {
+  if (!canWriteBanner(user)) {
     return forbidden(error.UNAUTHORIZED);
   }
   const unvalidatedPayload = JSON.parse(event.body!);

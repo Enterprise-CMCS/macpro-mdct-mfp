@@ -2,7 +2,7 @@ import handler from "../handler-lib";
 import KSUID from "ksuid";
 // utils
 import { error } from "../../utils/constants/constants";
-import { hasPermissions } from "../../utils/auth/authorization";
+import { isAdminUser } from "../../utils/auth/authorization";
 import { parseSpecificReportParameters } from "../../utils/auth/parameters";
 import { calculateCompletionStatus } from "../../utils/validation/completionStatus";
 import {
@@ -13,11 +13,7 @@ import {
   putReportMetadata,
 } from "../../storage/reports";
 // types
-import {
-  ReportMetadataShape,
-  ReportStatus,
-  UserRoles,
-} from "../../utils/types";
+import { ReportMetadataShape, ReportStatus } from "../../utils/types";
 import {
   badRequest,
   conflict,
@@ -38,7 +34,7 @@ import {
  * 4) User can now edit report.
  *
  */
-export const releaseReport = handler(async (event) => {
+export const releaseReport = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state, id } =
     parseSpecificReportParameters(event);
   if (!allParamsValid) {
@@ -46,7 +42,7 @@ export const releaseReport = handler(async (event) => {
   }
 
   // Return a 403 status if the user is not an admin.
-  if (!hasPermissions(event, [UserRoles.ADMIN, UserRoles.APPROVER])) {
+  if (!isAdminUser(user)) {
     return forbidden(error.UNAUTHORIZED);
   }
 

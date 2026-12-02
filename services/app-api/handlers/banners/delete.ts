@@ -1,14 +1,13 @@
 import handler from "../handler-lib";
 // utils
-import { hasPermissions } from "../../utils/auth/authorization";
+import { canWriteBanner } from "../../utils/auth/authorization";
 import { error } from "../../utils/constants/constants";
 import { deleteBanner as deleteBannerById } from "../../storage/banners";
 // types
-import { UserRoles } from "../../utils/types";
 import { badRequest, forbidden, ok } from "../../utils/responses/response-lib";
 
-export const deleteBanner = handler(async (event, _context) => {
-  if (!hasPermissions(event, [UserRoles.ADMIN])) {
+export const deleteBanner = handler(async (event, user, _context) => {
+  if (!canWriteBanner(user)) {
     return forbidden(error.UNAUTHORIZED);
   }
   if (!event?.pathParameters?.bannerId!) {
