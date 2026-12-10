@@ -1,16 +1,20 @@
 // utils
+import { authenticatedUser } from "../utils/auth/authentication";
+import { error } from "../utils/constants/constants";
 import * as logger from "../utils/debugging/debug-lib";
 import {
   HttpResponse,
   internalServerError,
+  unauthenticated,
 } from "../utils/responses/response-lib";
 import { sanitizeObject } from "../utils/sanitize/sanitize";
 // types
-import { APIGatewayProxyEvent } from "../utils/types";
+import { APIGatewayProxyEvent, User } from "../utils/types";
 
 type LambdaFunction = (
   event: APIGatewayProxyEvent,
-  context: any
+  context: any,
+  user: User
 ) => Promise<HttpResponse>;
 
 export default function handler(lambda: LambdaFunction) {
@@ -23,11 +27,16 @@ export default function handler(lambda: LambdaFunction) {
       queryStringParameters: event.queryStringParameters,
     });
     try {
+      const user = await authenticatedUser(event);
+      if (!user) {
+        return unauthenticated(error.UNAUTHORIZED);
+      }
+
       if (event.body) {
         const newEventBody = sanitizeObject(JSON.parse(event.body));
         event.body = JSON.stringify(newEventBody);
       }
-      return await lambda(event, context);
+      return await lambda(event, user, context);
     } catch (error: any) {
       logger.error("Error: %O", error);
 

@@ -1,64 +1,88 @@
-import { proxyEvent } from "../testing/proxyEvent";
-import { hasPermissions, isAuthorizedToFetchState } from "./authorization";
-import { UserRoles } from "../types";
+import { User, UserRoles } from "../types";
+import {
+  canReadState,
+  canWriteBanner,
+  canWriteState,
+  isAdminUser,
+} from "./authorization";
 
-const noApiKeyEvent = { ...proxyEvent };
-const apiKeyEvent = { ...proxyEvent, headers: { "x-api-key": "test" } };
+const adminUser = {
+  role: UserRoles.ADMIN,
+} as User;
 
-const mockedDecode = vi.fn();
+const approverUser = {
+  role: UserRoles.APPROVER,
+} as User;
 
-vi.mock("jwt-decode", () => ({
-  __esModule: true,
-  default: () => {
-    return mockedDecode();
-  },
-}));
+const internalUser = {
+  role: UserRoles.INTERNAL,
+} as User;
 
-describe("Check user has permissions", () => {
-  beforeEach(() => {
-    mockedDecode.mockReturnValue({
-      "custom:cms_roles": UserRoles.ADMIN,
+const helpDeskUser = {
+  role: UserRoles.HELP_DESK,
+} as User;
+
+const stateUser = {
+  role: UserRoles.STATE_USER,
+  state: "CO",
+} as User;
+
+describe("Authorization functions", () => {
+  describe("canReadState", () => {
+    test("should allow all non-state-user roles", () => {
+      expect(canReadState(adminUser, "CO")).toBe(true);
+      expect(canReadState(approverUser, "CO")).toBe(true);
+      expect(canReadState(internalUser, "CO")).toBe(true);
+      expect(canReadState(helpDeskUser, "CO")).toBe(true);
+    });
+
+    test("should allow state users to read their own state", () => {
+      expect(canReadState(stateUser, "CO")).toBe(true);
+    });
+
+    test("should forbid state users to read other states", () => {
+      expect(canReadState(stateUser, "TX")).toBe(false);
     });
   });
 
-  test("has permissions should pass when the asked for role is the given role", () => {
-    expect(hasPermissions(apiKeyEvent, [UserRoles.ADMIN])).toBeTruthy();
-  });
-  test("has permissions should fail when the asked for role is the given role", () => {
-    expect(hasPermissions(apiKeyEvent, [UserRoles.STATE_USER])).toBeFalsy();
-  });
-  test("has permissions should fail when the api token is missing", () => {
-    expect(hasPermissions(noApiKeyEvent, [UserRoles.ADMIN])).toBeFalsy();
-  });
-});
+  describe("canWriteState", () => {
+    test("should allow state users to write their own state", () => {
+      expect(canWriteState(stateUser, "CO")).toBe(true);
+    });
 
-describe("Test isAuthorizedToFetchState", () => {
-  test("isAuthorizedToFetchState should pass when requested role and state match user role and state", () => {
-    mockedDecode.mockReturnValue({
-      "custom:cms_roles": UserRoles.STATE_USER,
-      "custom:cms_state": "AL",
+    test("should forbid state users to write other states", () => {
+      expect(canWriteState(stateUser, "TX")).toBe(false);
     });
-    expect(isAuthorizedToFetchState(apiKeyEvent, "AL")).toBeTruthy();
+
+    test("should reject other roles", () => {
+      expect(canWriteState(internalUser, "CO")).toBe(false);
+      expect(canWriteState(helpDeskUser, "CO")).toBe(false);
+    });
   });
-  test("isAuthorizedToFetchState should fail if state requested does not match role", () => {
-    mockedDecode.mockReturnValue({
-      "custom:cms_roles": UserRoles.STATE_USER,
-      "custom:cms_state": "AL",
+
+  describe("canWriteBanner", () => {
+    test("should only allow admins", () => {
+      expect(canWriteBanner(adminUser)).toBe(true);
     });
-    expect(isAuthorizedToFetchState(apiKeyEvent, "TX")).toBeFalsy();
+
+    test("should forbid others", () => {
+      expect(canWriteBanner(approverUser)).toBe(false);
+      expect(canWriteBanner(stateUser)).toBe(false);
+      expect(canWriteBanner(helpDeskUser)).toBe(false);
+      expect(canWriteBanner(internalUser)).toBe(false);
+    });
   });
-  test("isAuthorizedToFetchState should fail if state is not specified in state user role", () => {
-    mockedDecode.mockReturnValue({
-      "custom:cms_roles": UserRoles.STATE_USER,
+
+  describe("isAdminUser", () => {
+    test("should allow admin and approver roles", () => {
+      expect(isAdminUser(adminUser)).toBe(true);
+      expect(isAdminUser(approverUser)).toBe(true);
     });
-    expect(isAuthorizedToFetchState(apiKeyEvent, "AL")).toBeFalsy();
-  });
-  test("isAuthorizedToFetchState should pass for admin, regardless of state", () => {
-    mockedDecode.mockReturnValue({
-      "custom:cms_roles": UserRoles.ADMIN,
+
+    test("should forbid others", () => {
+      expect(isAdminUser(stateUser)).toBe(false);
+      expect(isAdminUser(helpDeskUser)).toBe(false);
+      expect(isAdminUser(internalUser)).toBe(false);
     });
-    expect(isAuthorizedToFetchState(apiKeyEvent, "TX")).toBeTruthy();
-    expect(isAuthorizedToFetchState(apiKeyEvent, "AL")).toBeTruthy();
-    expect(isAuthorizedToFetchState(apiKeyEvent, "OR")).toBeTruthy();
   });
 });

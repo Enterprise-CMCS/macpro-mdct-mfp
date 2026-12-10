@@ -2,12 +2,12 @@ import { bool } from "aws-sdk/clients/signer";
 import jwtDecode from "jwt-decode";
 import handler from "../handler-lib";
 // utils
-import { hasPermissions } from "../../utils/auth/authorization";
+import { canWriteState } from "../../utils/auth/authorization";
 import { parseSpecificReportParameters } from "../../utils/auth/parameters";
 import { error } from "../../utils/constants/constants";
 import { convertDateUtcToEt } from "../../utils/time/time";
 // types
-import { ReportStatus, UserRoles } from "../../utils/types";
+import { ReportStatus } from "../../utils/types";
 import {
   getReportFieldData,
   getReportFormTemplate,
@@ -24,14 +24,14 @@ import {
   ok,
 } from "../../utils/responses/response-lib";
 
-export const submitReport = handler(async (event, _context) => {
+export const submitReport = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state, id } =
     parseSpecificReportParameters(event);
   if (!allParamsValid) {
     return badRequest(error.NO_KEY);
   }
 
-  if (!hasPermissions(event, [UserRoles.STATE_USER], state)) {
+  if (!canWriteState(user, state)) {
     return forbidden(error.UNAUTHORIZED);
   }
 

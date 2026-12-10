@@ -4,9 +4,18 @@ import { fetchBanner } from "./fetch";
 import { proxyEvent } from "../../utils/testing/proxyEvent";
 import { mockBannerResponse } from "../../utils/testing/setupTest";
 import { getBanners } from "../../storage/banners";
+import { authenticatedUser } from "../../utils/auth/authentication";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
+
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.ADMIN,
+  email: "admin@test.com",
+  fullName: "admin user",
+});
 
 vi.mock("../../storage/banners", () => ({
   getBanners: vi.fn(),
