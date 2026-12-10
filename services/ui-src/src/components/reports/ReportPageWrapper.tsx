@@ -16,7 +16,7 @@ import {
   Sidebar,
   StandardReportPage,
 } from "components";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   DrawerReportPageShape,
   ModalDrawerReportPageShape,
@@ -40,7 +40,7 @@ import {
 import { DevTools, ToolType } from "components/devTools/DevTools";
 
 export const ReportPageWrapper = () => {
-  const { report, setEditable, setReport } = useStore();
+  const { report, setEditable } = useStore();
   const { state, userIsReadOnly, userIsAdmin } = useStore().user ?? {};
   const { reportType, reportId, pageId, sectionId } = useParams();
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -48,6 +48,7 @@ export const ReportPageWrapper = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const { fetchReport, setReportSelection } = useContext(ReportContext);
   const [reportTemplate, setReportTemplate] = useState<ReportRoute>();
+  const navigate = useNavigate();
 
   const isReportEditable = (selectedReport: ReportShape) => {
     //the wp is only editable only when the user is a state user and the form has not been submitted or approved, all over users are in view mode
@@ -74,8 +75,8 @@ export const ReportPageWrapper = () => {
     const selectedReport: ReportShape = await fetchReport(reportKeys);
     setEditable(isReportEditable(selectedReport));
     setReportSelection(selectedReport);
-    setReport(selectedReport);
     setReportTemplate(selectedReport?.formTemplate.flatRoutes![0]);
+    navigate(selectedReport?.formTemplate.flatRoutes![0].path);
     setIsLoading(false);
   };
 

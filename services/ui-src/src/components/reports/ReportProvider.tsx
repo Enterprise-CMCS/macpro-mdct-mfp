@@ -77,9 +77,13 @@ export const ReportProvider = ({ children }: Props) => {
 
   const hydrateAndSetReport = (report: ReportShape | undefined) => {
     if (report) {
-      report.formTemplate.flatRoutes = flattenReportRoutesArray(
+      const flattenReport = flattenReportRoutesArray(
         report.formTemplate.routes
-      );
+      ).map((form) => ({
+        ...form,
+        path: form.path.split("/").toSpliced(2, 0, report.id).join("/"),
+      }));
+      report.formTemplate.flatRoutes = flattenReport;
     }
     setReport(report);
     setContextIsLoaded(true);
