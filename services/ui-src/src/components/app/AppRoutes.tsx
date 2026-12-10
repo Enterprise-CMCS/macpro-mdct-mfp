@@ -19,12 +19,11 @@ import {
 // utils
 import { ScrollToTopComponent, useStore } from "utils";
 // types
-import { ReportRoute, ReportType } from "types";
+import { ReportType } from "types";
 import { useFlags } from "launchdarkly-react-client-sdk";
 
 export const AppRoutes = () => {
   const { userIsAdmin } = useStore().user ?? {};
-  const { report } = useStore();
   const { isReportPage } = useContext(ReportContext);
   const financialReport = useFlags()?.abcdReport;
 
@@ -57,39 +56,28 @@ export const AppRoutes = () => {
             path="/wp"
             element={<DashboardPage reportType={ReportType.WP} />}
           />
-          <Route path="/wp/export" element={<ExportedReportPage />} />
           <Route
             path="/sar"
             element={<DashboardPage reportType={ReportType.SAR} />}
           />
-          <Route path="/sar/export" element={<ExportedReportPage />} />
           {financialReport && (
             <Route
               path="/financial-report"
               element={<FinancialReportingDashboardPage />}
             />
           )}
+          <Route path="/wp/export" element={<ExportedReportPage />} />
+          <Route path="/sar/export" element={<ExportedReportPage />} />
           {financialReport && (
             <Route
               path="/financial-report/export"
               element={<ExportedReportPage />}
             />
           )}
-
-          {/* General Report Routes */}
-          {report && (
-            <>
-              {(report.formTemplate.flatRoutes ?? []).map(
-                (route: ReportRoute) => (
-                  <Route
-                    key={route.path}
-                    path={route.path}
-                    element={<ReportPageWrapper />}
-                  />
-                )
-              )}
-            </>
-          )}
+          <Route
+            path="/:reportType/:reportId/:pageId?/:sectionId?/:subsectionId?"
+            element={<ReportPageWrapper />}
+          />
           <Route path="/reviewSubmit" element={<ReviewSubmitPage />} />
         </Routes>
       </AdminBannerProvider>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link as RouterLink, useLocation } from "react-router";
+import { Link as RouterLink, useLocation, useParams } from "react-router";
 // components
 import { Box, Collapse, Flex, Image, Link, Text } from "@chakra-ui/react";
 // utils
@@ -80,14 +80,21 @@ interface NavSectionProps {
 const NavSection = ({ section, level, sidebarOpen }: NavSectionProps) => {
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const { name, path, children } = section;
+  const { reportId } = useParams();
 
   useEffect(() => {
-    if (pathname.includes(section.path)) {
+    if (pathname.includes(path)) {
       setIsOpen(true);
     }
   }, [pathname]);
 
-  const { name, path, children } = section;
+  const link = () => {
+    const params = path.split("/");
+    const newPath = params.toSpliced(2, 0, reportId!).join("/");
+    return newPath;
+  };
+
   return (
     <Box key={path} inert={!sidebarOpen}>
       {children ? (
@@ -107,7 +114,7 @@ const NavSection = ({ section, level, sidebarOpen }: NavSectionProps) => {
       ) : (
         <Link
           as={RouterLink}
-          to={path}
+          to={link()}
           variant="unstyled"
           sx={sx.navLinkSansChildren}
           aria-current={path === pathname}
