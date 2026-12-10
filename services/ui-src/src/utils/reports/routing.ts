@@ -1,4 +1,4 @@
-import { useLocation } from "react-router";
+import { useParams } from "react-router";
 import { ReportPageProgress, ReportRoute, ReportType } from "types";
 
 /**
@@ -26,26 +26,34 @@ export const useFindRoute = (
   flatRouteArray: ReportRoute[] | undefined,
   fallbackRoute: string = "/"
 ) => {
-  const { pathname } = useLocation();
+  const { reportType, reportId, pageId, sectionId } = useParams();
+  const pathname = [reportType, pageId, sectionId].filter(Boolean).join("/");
+
   let calculatedRoutes = {
     previousRoute: fallbackRoute,
     nextRoute: fallbackRoute,
   };
   if (flatRouteArray) {
     // find current route and position in array
-    const currentRouteObject = flatRouteArray.find(
-      (route: ReportRoute) => route.path === pathname
+    const currentRouteObject = flatRouteArray.find((route: ReportRoute) =>
+      route.path.includes(pathname)
     );
     if (currentRouteObject) {
       const currentPosition = flatRouteArray.indexOf(currentRouteObject);
       // set previousRoute to previous path or fallback route
       const previousRoute =
         flatRouteArray[currentPosition - 1]?.path || fallbackRoute;
-      calculatedRoutes.previousRoute = previousRoute;
+      calculatedRoutes.previousRoute = previousRoute
+        .split("/")
+        .toSpliced(2, 0, reportId!)
+        .join("/");
       // set nextRoute to next path or fallback route
       const nextRoute =
         flatRouteArray[currentPosition + 1]?.path || fallbackRoute;
-      calculatedRoutes.nextRoute = nextRoute;
+      calculatedRoutes.nextRoute = nextRoute
+        .split("/")
+        .toSpliced(2, 0, reportId!)
+        .join("/");
     }
   }
   return calculatedRoutes;

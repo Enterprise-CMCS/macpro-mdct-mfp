@@ -252,13 +252,11 @@ export const ReportProvider = ({ children }: Props) => {
   }, [reportsByState]);
 
   useEffect(() => {
-    const flatRoutes = report?.formTemplate.flatRoutes ?? [];
     const isReportPage =
-      pathname.includes("export") ||
-      flatRoutes.some((route) => route.path === pathname);
+      pathname.includes("export") || pathname.includes(report?.id!);
 
     setIsReportPage(isReportPage);
-  }, [pathname, report?.formTemplate.flatRoutes]);
+  }, [pathname, report]);
 
   // on first mount, if on report page, fetch report
   useEffect(() => {
