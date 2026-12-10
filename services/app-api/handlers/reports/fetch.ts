@@ -5,11 +5,11 @@ import {
   calculateCompletionStatus,
   isComplete,
 } from "../../utils/validation/completionStatus";
-import { isAuthorizedToFetchState } from "../../utils/auth/authorization";
 import {
   parseSpecificReportParameters,
   parseStateReportParameters,
 } from "../../utils/auth/parameters";
+import { canReadState } from "../../utils/auth/authorization";
 // types
 import {
   getReportFieldData,
@@ -24,14 +24,14 @@ import {
   ok,
 } from "../../utils/responses/response-lib";
 
-export const fetchReport = handler(async (event, _context) => {
+export const fetchReport = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state, id } =
     parseSpecificReportParameters(event);
   if (!allParamsValid) {
     return badRequest(error.NO_KEY);
   }
 
-  if (!isAuthorizedToFetchState(event, state)) {
+  if (!canReadState(user, state)) {
     return forbidden(error.UNAUTHORIZED);
   }
 
@@ -65,14 +65,14 @@ export const fetchReport = handler(async (event, _context) => {
   });
 });
 
-export const fetchReportsByState = handler(async (event, _context) => {
+export const fetchReportsByState = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state } =
     parseStateReportParameters(event);
   if (!allParamsValid) {
     return badRequest(error.NO_KEY);
   }
 
-  if (!isAuthorizedToFetchState(event, state!)) {
+  if (!canReadState(user, state!)) {
     return forbidden(error.UNAUTHORIZED);
   }
 

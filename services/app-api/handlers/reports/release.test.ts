@@ -17,9 +17,10 @@ import {
   putReportMetadata,
   putReportFieldData,
 } from "../../storage/reports";
-import * as mockAuthUtil from "../../utils/auth/authorization";
+import { authenticatedUser } from "../../utils/auth/authentication";
+import { isAdminUser } from "../../utils/auth/authorization";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
 
 vi.mock("../../storage/reports", () => ({
@@ -33,8 +34,16 @@ vi.mock("../../storage/reports", () => ({
 (getReportFieldData as Mock).mockResolvedValue(mockReportFieldData);
 (getReportFormTemplate as Mock).mockResolvedValue(mockReportJson);
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.ADMIN,
+  email: "admin@test.com",
+  fullName: "admin user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn().mockReturnValue(true),
+  isAdminUser: vi.fn().mockReturnValue(true),
 }));
 
 const mockProxyEvent: APIGatewayProxyEvent = {
@@ -153,7 +162,7 @@ describe("Test releaseReport method", () => {
   });
 
   test("Test release report without admin permissions throws 403", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(false);
+    (isAdminUser as Mock).mockReturnValueOnce(false);
     const res = await releaseReport(releaseEvent, null);
     expect(res.statusCode).toBe(StatusCodes.Forbidden);
     expect(res.body).toContain(error.UNAUTHORIZED);
@@ -171,7 +180,6 @@ describe("Test releaseReport method", () => {
   });
 
   test("Test release report gives s3 errors nicer messages", async () => {
-    (mockAuthUtil.hasPermissions as Mock).mockReturnValueOnce(true);
     (putReportFieldData as Mock).mockImplementationOnce(() => {
       throw new Error("A scary message about S3 internals 👻");
     });

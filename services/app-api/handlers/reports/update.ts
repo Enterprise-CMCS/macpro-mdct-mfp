@@ -1,6 +1,6 @@
 import handler from "../handler-lib";
 // utils
-import { hasPermissions } from "../../utils/auth/authorization";
+import { canWriteState } from "../../utils/auth/authorization";
 import { parseSpecificReportParameters } from "../../utils/auth/parameters";
 import {
   validateData,
@@ -13,7 +13,6 @@ import {
   isComplete,
 } from "../../utils/validation/completionStatus";
 // types
-import { UserRoles } from "../../utils/types";
 import { removeNotApplicablePopsFromInitiatives } from "../../utils/data/data";
 import {
   getReportFieldData,
@@ -30,7 +29,7 @@ import {
   ok,
 } from "../../utils/responses/response-lib";
 
-export const updateReport = handler(async (event) => {
+export const updateReport = handler(async (event, user, _context) => {
   const { allParamsValid, reportType, state, id } =
     parseSpecificReportParameters(event);
   if (!allParamsValid) {
@@ -85,7 +84,7 @@ export const updateReport = handler(async (event) => {
   }
 
   // Ensure user has correct permissions to update a report.
-  if (!hasPermissions(event, [UserRoles.STATE_USER], state)) {
+  if (!canWriteState(user, state)) {
     return forbidden(error.UNAUTHORIZED);
   }
 

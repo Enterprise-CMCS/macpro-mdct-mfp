@@ -1,7 +1,7 @@
 import KSUID from "ksuid";
 import handler from "../handler-lib";
 // utils
-import { hasPermissions } from "../../utils/auth/authorization";
+import { canWriteState } from "../../utils/auth/authorization";
 import { parseStateReportParameters } from "../../utils/auth/parameters";
 import {
   validateData,
@@ -32,7 +32,6 @@ import {
   APIGatewayProxyEvent,
   ReportMetadataShape,
   ReportType,
-  UserRoles,
 } from "../../utils/types";
 import {
   badRequest,
@@ -43,14 +42,14 @@ import {
 } from "../../utils/responses/response-lib";
 
 export const createReport = handler(
-  async (event: APIGatewayProxyEvent, _context) => {
+  async (event: APIGatewayProxyEvent, user, _context) => {
     const { allParamsValid, reportType, state } =
       parseStateReportParameters(event);
     if (!allParamsValid) {
       return badRequest(error.NO_KEY);
     }
 
-    if (!hasPermissions(event, [UserRoles.STATE_USER], state)) {
+    if (!canWriteState(user, state)) {
       return forbidden(error.UNAUTHORIZED);
     }
 

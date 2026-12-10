@@ -1,3 +1,4 @@
+import { Mock } from "vitest";
 import { fetchReport, fetchReportsByState } from "./fetch";
 // utils
 import { proxyEvent } from "../../utils/testing/proxyEvent";
@@ -14,11 +15,11 @@ import {
   getReportMetadata,
   queryReportMetadatasForState,
 } from "../../storage/reports";
+import { authenticatedUser } from "../../utils/auth/authentication";
+import { canReadState } from "../../utils/auth/authorization";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
-import { isAuthorizedToFetchState } from "../../utils/auth/authorization";
-import { Mock } from "vitest";
 
 vi.mock("../../storage/reports", () => ({
   getReportFieldData: vi.fn(),
@@ -27,9 +28,17 @@ vi.mock("../../storage/reports", () => ({
   queryReportMetadatasForState: vi.fn(),
 }));
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.STATE_USER,
+  state: "NJ",
+  email: "state@test.com",
+  fullName: "state user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn(() => {}),
-  isAuthorizedToFetchState: vi.fn().mockReturnValue(true),
+  canReadState: vi.fn().mockReturnValue(true),
 }));
 
 const testReadEvent: APIGatewayProxyEvent = {
@@ -147,7 +156,7 @@ describe("handlers/reports/fetch", () => {
     });
 
     test("Test unauthorized returns 403", async () => {
-      (isAuthorizedToFetchState as Mock).mockReturnValueOnce(false);
+      (canReadState as Mock).mockReturnValueOnce(false);
       const res = await fetchReport(testReadEvent, null);
       expect(res.statusCode).toBe(StatusCodes.Forbidden);
       expect(res.body).toContain(error.UNAUTHORIZED);
@@ -187,7 +196,7 @@ describe("handlers/reports/fetch", () => {
     });
 
     test("Test unauthorized returns 403", async () => {
-      (isAuthorizedToFetchState as Mock).mockReturnValueOnce(false);
+      (canReadState as Mock).mockReturnValueOnce(false);
       const res = await fetchReportsByState(testReadEventByState, null);
       expect(res.statusCode).toBe(StatusCodes.Forbidden);
       expect(res.body).toContain(error.UNAUTHORIZED);

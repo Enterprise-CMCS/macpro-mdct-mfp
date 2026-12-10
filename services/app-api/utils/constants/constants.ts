@@ -98,6 +98,12 @@ export enum States {
   WY = "Wyoming",
 }
 
+export type StateAbbr = keyof typeof States;
+
+export const isStateAbbr = (abbr: string | undefined): abbr is StateAbbr => {
+  return Object.keys(States).includes(abbr as keyof typeof States);
+};
+
 // REPORTS
 
 export const reportTables: { [key in ReportType]: string } = {

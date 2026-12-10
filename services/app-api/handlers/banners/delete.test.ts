@@ -1,17 +1,28 @@
+import { Mock } from "vitest";
 import { deleteBanner } from "./delete";
 import { DeleteCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { mockClient } from "aws-sdk-client-mock";
 // utils
 import { proxyEvent } from "../../utils/testing/proxyEvent";
 import { error } from "../../utils/constants/constants";
+import { authenticatedUser } from "../../utils/auth/authentication";
+import { canWriteBanner } from "../../utils/auth/authorization";
 // types
-import { APIGatewayProxyEvent } from "../../utils/types";
+import { APIGatewayProxyEvent, UserRoles } from "../../utils/types";
 import { StatusCodes } from "../../utils/responses/response-lib";
 
 const dynamoClientMock = mockClient(DynamoDBDocumentClient);
 
+vi.mock("../../utils/auth/authentication");
+const mockedAuthenticateUser = vi.mocked(authenticatedUser);
+mockedAuthenticateUser.mockResolvedValue({
+  role: UserRoles.ADMIN,
+  email: "admin@test.com",
+  fullName: "admin user",
+});
+
 vi.mock("../../utils/auth/authorization", () => ({
-  hasPermissions: vi.fn().mockReturnValueOnce(false).mockReturnValue(true),
+  canWriteBanner: vi.fn().mockReturnValue(true),
 }));
 
 const testEvent: APIGatewayProxyEvent = {
@@ -22,6 +33,7 @@ const testEvent: APIGatewayProxyEvent = {
 
 describe("Test deleteBanner API method", () => {
   test("Test not authorized to delete banner throws 403 error", async () => {
+    (canWriteBanner as Mock).mockReturnValueOnce(false);
     const res = await deleteBanner(testEvent, null);
 
     expect(res.statusCode).toBe(StatusCodes.Forbidden);
