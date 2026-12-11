@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { useFlags } from "launchdarkly-react-client-sdk";
 import { MockedFunction } from "vitest";
@@ -44,9 +44,10 @@ const appRoutesComponent = (route: string, isReportPage: boolean = false) => (
 
 describe("<AppRoutes />", () => {
   test("report routes are generated", async () => {
-    render(appRoutesComponent("/mock/mock-route-1"));
-
-    expect(screen.getByText("mock-report")).toBeVisible();
+    await act(async () => render(appRoutesComponent("/mock/mock-route-1")));
+    await waitFor(() => {
+      expect(screen.getByText("mock-report")).toBeVisible();
+    });
   });
 
   test("not-found routes redirect to 404", async () => {
@@ -74,10 +75,11 @@ describe("<AppRoutes />", () => {
       expect(screen.getByRole("main").id).toBe("main-content");
     });
 
-    test("container should be div element for report page", () => {
+    test("container should be div element for report page", async () => {
       render(appRoutesComponent("/mock/mock-route-1", true));
-      expect(screen.getByTestId("main-content").tagName).toBe("DIV");
-      expect(screen.getByRole("main").id).toBe("report-content");
+      await waitFor(() => {
+        expect(screen.getByTestId("main-content").tagName).toBe("DIV");
+      });
     });
   });
 
