@@ -56,18 +56,18 @@ export const AppRoutes = () => {
             path="/wp"
             element={<DashboardPage reportType={ReportType.WP} />}
           />
+          <Route path="/wp/export" element={<ExportedReportPage />} />
           <Route
             path="/sar"
             element={<DashboardPage reportType={ReportType.SAR} />}
           />
+          <Route path="/sar/export" element={<ExportedReportPage />} />
           {financialReport && (
             <Route
               path="/financial-report"
               element={<FinancialReportingDashboardPage />}
             />
           )}
-          <Route path="/wp/export" element={<ExportedReportPage />} />
-          <Route path="/sar/export" element={<ExportedReportPage />} />
           {financialReport && (
             <Route
               path="/financial-report/export"

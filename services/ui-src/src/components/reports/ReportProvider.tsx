@@ -81,7 +81,7 @@ export const ReportProvider = ({ children }: Props) => {
         report.formTemplate.routes
       ).map((form) => ({
         ...form,
-        path: form.path.split("/").toSpliced(2, 0, report.id).join("/"),
+        path: form.path.split("/").toSpliced(2, 0, report.id).join("/"), //adding reportId into path
       }));
       report.formTemplate.flatRoutes = flattenReport;
     }
