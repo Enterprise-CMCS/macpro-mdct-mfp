@@ -58,7 +58,7 @@ export const Sidebar = ({ isHidden }: SidebarProps) => {
         <Text sx={sx.title}>{reportJson?.name}</Text>
       </Box>
       <Box sx={sx.navSectionsBox} className="nav-sections-box">
-        {reportJson.flatRoutes?.map((section) => (
+        {reportJson.routes.map((section) => (
           <NavSection
             key={section.name}
             section={section}

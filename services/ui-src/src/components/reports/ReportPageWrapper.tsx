@@ -46,7 +46,7 @@ export const ReportPageWrapper = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const { fetchReport, setReportSelection } = useContext(ReportContext);
+  const { fetchReport } = useContext(ReportContext);
   const [reportTemplate, setReportTemplate] = useState<ReportRoute>();
   const navigate = useNavigate();
 
@@ -74,7 +74,6 @@ export const ReportPageWrapper = () => {
     };
     const selectedReport: ReportShape = await fetchReport(reportKeys);
     setEditable(isReportEditable(selectedReport));
-    setReportSelection(selectedReport);
     setReportTemplate(selectedReport?.formTemplate.flatRoutes![0]);
     navigate(selectedReport?.formTemplate.flatRoutes![0].path);
     setIsLoading(false);

@@ -57,7 +57,6 @@ export interface ReportContextMethods {
   createReport: Function;
   updateReport: Function;
   clearReportSelection: Function;
-  setReportSelection: Function;
 }
 
 export interface ReportContextShape extends ReportContextMethods {

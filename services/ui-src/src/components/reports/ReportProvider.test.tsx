@@ -65,7 +65,6 @@ const TestComponent = () => {
         FetchForSar
       </button>
       <button onClick={() => context.clearReportSelection()}>Clear</button>
-      <button onClick={() => context.setReportSelection()}>Set</button>
       <button onClick={() => context.clearReportsByState()}>
         ClearByState
       </button>
