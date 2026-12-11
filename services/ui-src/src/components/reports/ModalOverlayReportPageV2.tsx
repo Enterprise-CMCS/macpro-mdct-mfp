@@ -44,6 +44,7 @@ import {
 import { getWPAlertStatus } from "../alerts/getWPAlertStatus";
 // assets
 import addIcon from "assets/icons/icon_add_white.png";
+import { useNavigate, useParams } from "react-router";
 
 export const ModalOverlayReportPageV2 = ({
   route,
@@ -60,6 +61,8 @@ export const ModalOverlayReportPageV2 = ({
   const [entering, setEntering] = useState<boolean>(false);
   const [form, setForm] = useState<FormJson>({} as FormJson);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const { reportType, reportId, pageId, sectionId } = useParams();
+  const navigate = useNavigate();
 
   // State management
   const { full_name, state, userIsAdmin, userIsEndUser, userIsReadOnly } =
@@ -146,6 +149,7 @@ export const ModalOverlayReportPageV2 = ({
     setSelectedEntity(updatedEntity);
     setIsEntityDetailsOpen(true);
     setSidebarHidden(true);
+    navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}/${entity.id}`);
   };
 
   const closeEntityDetailsOverlay = () => {
@@ -153,6 +157,7 @@ export const ModalOverlayReportPageV2 = ({
     setSelectedEntity(undefined);
     setIsEntityDetailsOpen(false);
     setSidebarHidden(false);
+    navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}`);
   };
 
   const onSubmit = async (enteredData: AnyObject) => {

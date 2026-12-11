@@ -39,7 +39,6 @@ import { APP_TITLE, States } from "../../../constants";
 import {
   AnyObject,
   ReportMetadataShape,
-  ReportKeys,
   ReportShape,
   ReportType,
   ReportStatus,
@@ -68,17 +67,11 @@ export const DashboardPage = ({ reportType, showFilter, modal }: Props) => {
     fetchReportsByState,
     fetchReportForSarCreation,
     clearReportSelection,
-    setReportSelection,
     releaseReport,
-    fetchReport,
     archiveReport,
   } = useContext(ReportContext);
-  const {
-    reportsByState,
-    workPlanToCopyFrom,
-    clearSelectedEntity,
-    setEditable,
-  } = useStore();
+  const { reportsByState, workPlanToCopyFrom, clearSelectedEntity } =
+    useStore();
   const navigate = useNavigate();
   const {
     state: userState,
@@ -98,7 +91,7 @@ export const DashboardPage = ({ reportType, showFilter, modal }: Props) => {
   const filterQuarter = searchParams.get("quarter") || "All";
 
   const [reportId, setReportId] = useState<string | undefined>(undefined);
-  const [entering, setEntering] = useState<boolean>(false);
+  const [entering] = useState<boolean>(false);
   const [releasing, setReleasing] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [selectedReport, setSelectedReport] = useState<AnyObject | undefined>(
@@ -182,35 +175,11 @@ export const DashboardPage = ({ reportType, showFilter, modal }: Props) => {
     }
   }, [reportsByState, searchParams]);
 
-  const isReportEditable = (selectedReport: ReportShape) => {
-    //the wp is only editable only when the user is a state user and the form has not been submitted or approved, all over users are in view mode
-    return (
-      !userIsAdmin &&
-      !userIsReadOnly &&
-      !selectedReport?.locked &&
-      selectedReport?.status !== ReportStatus.APPROVED &&
-      selectedReport?.status !== ReportStatus.SUBMITTED
-    );
-  };
-
   const enterSelectedReport = async (report: ReportMetadataShape) => {
     clearSelectedEntity();
-    setReportId(report.id);
-    setEntering(true);
-    const reportKeys: ReportKeys = {
-      reportType: report.reportType,
-      state: report.state,
-      id: report.id,
-    };
-    const selectedReport: ReportShape = await fetchReport(reportKeys);
-    // set active report to selected report
-    setReportSelection(selectedReport);
-    setReportId(undefined);
-    setEntering(false);
-    const firstReportPagePath =
-      selectedReport?.formTemplate.flatRoutes![0].path;
-    setEditable(isReportEditable(selectedReport));
-    navigate(firstReportPagePath);
+    const reportType = report.reportType.toLowerCase();
+    const url = `/${reportType}/${report.id}`;
+    navigate(url);
   };
   const openCreateReportModal = (report?: ReportShape) => {
     let formData = undefined;

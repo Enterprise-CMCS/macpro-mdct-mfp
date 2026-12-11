@@ -450,7 +450,6 @@ export const mockReportMethods = {
   submitReport: vi.fn(),
   clearReportSelection: vi.fn(),
   clearReportsByState: vi.fn(),
-  setReportSelection: vi.fn(),
   isReportPage: true,
   contextIsLoaded: true,
   errorMessage: {

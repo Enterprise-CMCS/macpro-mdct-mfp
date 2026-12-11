@@ -58,7 +58,6 @@ export interface ReportContextMethods {
   updateReport: Function;
   submitReport: Function;
   approveReport: Function;
-  setReportSelection: Function;
   clearReportSelection: Function;
   clearReportsByState: Function;
 }

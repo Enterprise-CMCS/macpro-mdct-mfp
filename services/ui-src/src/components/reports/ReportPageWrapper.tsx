@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 // components
-import { Divider, Flex, Stack, Text } from "@chakra-ui/react";
+import { Divider, Flex, Stack, Text, Spinner } from "@chakra-ui/react";
 import {
   DrawerReportPage,
   DynamicModalOverlayReportPage,
@@ -10,12 +10,13 @@ import {
   ModalOverlayReportPageV2,
   PageTemplate,
   PrintButton,
+  ReportContext,
   ReportPageFooter,
   ReviewSubmitPage,
   Sidebar,
   StandardReportPage,
 } from "components";
-import { useLocation } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   DrawerReportPageShape,
   ModalDrawerReportPageShape,
@@ -25,6 +26,9 @@ import {
   ReportRoute,
   StandardReportPageShape,
   ReportType,
+  ReportShape,
+  ReportStatus,
+  ReportKeys,
 } from "types";
 // utils
 import {
@@ -36,16 +40,64 @@ import {
 import { DevTools, ToolType } from "components/devTools/DevTools";
 
 export const ReportPageWrapper = () => {
-  const { report } = useStore();
-  const { pathname } = useLocation();
+  const { report, setEditable } = useStore();
+  const { state, userIsReadOnly, userIsAdmin } = useStore().user ?? {};
+  const { reportType, reportId, pageId, sectionId } = useParams();
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const { fetchReport } = useContext(ReportContext);
+  const [reportTemplate, setReportTemplate] = useState<ReportRoute>();
+  const navigate = useNavigate();
+
+  const isReportEditable = (selectedReport: ReportShape) => {
+    //the wp is only editable only when the user is a state user and the form has not been submitted or approved, all over users are in view mode
+    return (
+      !userIsAdmin &&
+      !userIsReadOnly &&
+      !selectedReport?.locked &&
+      selectedReport?.status !== ReportStatus.APPROVED &&
+      selectedReport?.status !== ReportStatus.SUBMITTED
+    );
+  };
 
   const showSidebar = () => {
     if (sidebarHidden) setSidebarHidden(false);
   };
 
-  if (!report) return;
+  const retrieveReports = async () => {
+    setIsLoading(true);
+    const reportKeys: ReportKeys = {
+      reportType: reportType!.toUpperCase(),
+      state: state!,
+      id: reportId!,
+    };
+    const selectedReport: ReportShape = await fetchReport(reportKeys);
+    setEditable(isReportEditable(selectedReport));
+    setReportTemplate(selectedReport?.formTemplate.flatRoutes![0]);
+    navigate(selectedReport?.formTemplate.flatRoutes![0].path);
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    retrieveReports();
+  }, [reportId]);
+
+  useEffect(() => {
+    const path = [pageId, sectionId].filter(Boolean).join("/");
+    const reportTemplate = report?.formTemplate.flatRoutes!.find(
+      (route: ReportRoute) => route.path.includes(path)
+    );
+    setReportTemplate(reportTemplate);
+  }, [pageId, sectionId]);
+
+  if (isLoading) {
+    return (
+      <Flex sx={sx.spinnerContainer}>
+        <Spinner size="md" />
+      </Flex>
+    );
+  }
 
   // these should be built off the form template, which comes from the report.
   const renderPageSection = (route: ReportRoute) => {
@@ -102,10 +154,6 @@ export const ReportPageWrapper = () => {
     }
   };
 
-  const reportTemplate = report.formTemplate.flatRoutes!.find(
-    (route: ReportRoute) => route.path === pathname
-  );
-
   return (
     <PageTemplate section={false} type="report">
       <Flex sx={sx.pageContainer}>
@@ -114,7 +162,7 @@ export const ReportPageWrapper = () => {
           <Stack>
             <DevTools
               type={ToolType.REPORT}
-              reportType={report.reportType as ReportType}
+              reportType={report?.reportType as ReportType}
             ></DevTools>
             <Flex
               as="main"

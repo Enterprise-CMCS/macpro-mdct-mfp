@@ -80,14 +80,14 @@ interface NavSectionProps {
 const NavSection = ({ section, level, sidebarOpen }: NavSectionProps) => {
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const { name, path, children } = section;
 
   useEffect(() => {
-    if (pathname.includes(section.path)) {
+    if (pathname.includes(path)) {
       setIsOpen(true);
     }
   }, [pathname]);
 
-  const { name, path, children } = section;
   return (
     <Box key={path} inert={!sidebarOpen}>
       {children ? (
