@@ -137,16 +137,7 @@ export const ModalOverlayReportPageV2 = ({
   // Open/Close overlay action methods
   const openEntityDetailsOverlay = (entity: EntityShape) => {
     window.scrollTo(0, 0);
-    // In copied report, set closeOutInformation_projectedEndDate to defineInitiative_endDate
-    const updatedEntity =
-      entity.isCopied && entity.defineInitiative_endDate
-        ? {
-            ...entity,
-            closeOutInformation_projectedEndDate:
-              entity.defineInitiative_endDate,
-          }
-        : entity;
-    setSelectedEntity(updatedEntity);
+    setSelectedEntity(entity);
     setIsEntityDetailsOpen(true);
     setSidebarHidden(true);
     navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}/${entity.id}`);
