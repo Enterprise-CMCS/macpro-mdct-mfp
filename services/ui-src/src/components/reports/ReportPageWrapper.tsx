@@ -74,7 +74,9 @@ export const ReportPageWrapper = () => {
     };
     const selectedReport: ReportShape = await fetchReport(reportKeys);
     setEditable(isReportEditable(selectedReport));
-    setReportTemplate(selectedReport?.formTemplate.flatRoutes![0]);
+    if (selectedReport?.formTemplate.flatRoutes![0]) {
+      setReportTemplate(selectedReport?.formTemplate.flatRoutes![0]);
+    }
     navigate(selectedReport?.formTemplate.flatRoutes![0].path);
     setIsLoading(false);
   };
@@ -84,14 +86,16 @@ export const ReportPageWrapper = () => {
   }, [reportId]);
 
   useEffect(() => {
-    const path = [pageId, sectionId].filter(Boolean).join("/");
+    const path = `/${[reportType, reportId, pageId, sectionId].filter(Boolean).join("/")}`;
     const reportTemplate = report?.formTemplate.flatRoutes!.find(
-      (route: ReportRoute) => route.path.includes(path)
+      (route: ReportRoute) => route.path == path
     );
-    setReportTemplate(reportTemplate);
+    if (reportTemplate) {
+      setReportTemplate(reportTemplate);
+    }
   }, [pageId, sectionId]);
 
-  if (isLoading) {
+  if (isLoading && !reportTemplate) {
     return (
       <Flex sx={sx.spinnerContainer}>
         <Spinner size="md" />
