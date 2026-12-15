@@ -1,4 +1,4 @@
-import { ComponentClass, useContext, useEffect, useState } from "react";
+import { ComponentClass, useState } from "react";
 import { Helmet as HelmetImport, HelmetProps } from "react-helmet";
 // components
 import { Box, Heading } from "@chakra-ui/react";
@@ -6,33 +6,17 @@ import {
   EntityDetailsOverlayV2,
   EntityProvider,
   EntityRow,
-  ReportContext,
   ReportPageIntro,
   Table,
 } from "components";
 // types
 import {
-  AnyObject,
   DynamicModalOverlayReportPageShape,
   EntityShape,
-  FormJson,
   ReportShape,
-  ReportStatus,
 } from "types";
 // utils
-import {
-  entityWasUpdated,
-  filterFormData,
-  getEntriesToClear,
-  getPageTitle,
-  isFieldElement,
-  isTableField,
-  parseCustomHtml,
-  setClearedEntriesToDefaultValue,
-  useBreakpoint,
-  useStore,
-  waitForAutosavesAndGetReport,
-} from "utils";
+import { getPageTitle, parseCustomHtml, useBreakpoint, useStore } from "utils";
 
 export const DynamicModalOverlayReportPageV2 = ({
   route,
@@ -41,26 +25,14 @@ export const DynamicModalOverlayReportPageV2 = ({
   const Helmet = HelmetImport as ComponentClass<HelmetProps>;
 
   // Route Information
-  const { entityInfo, entityType, overlayForm, verbiage } = route;
+  const { entityInfo, entityType, verbiage } = route;
 
   // Context Information
   const { isTablet, isMobile } = useBreakpoint();
-  const { updateReport } = useContext(ReportContext);
   const [isEntityDetailsOpen, setIsEntityDetailsOpen] = useState<boolean>();
-  const [entering, setEntering] = useState<boolean>(false);
-  const [form, setForm] = useState<FormJson>({} as FormJson);
-  const [submitting, setSubmitting] = useState<boolean>(false);
 
   // State management
-  const { full_name, state, userIsAdmin, userIsEndUser, userIsReadOnly } =
-    useStore().user ?? {};
-  const {
-    editable,
-    report = {} as ReportShape,
-    selectedEntity,
-    setSelectedEntity,
-  } = useStore();
-  const isDisabled = Boolean(userIsAdmin || userIsReadOnly || !editable);
+  const { report = {} as ReportShape, setSelectedEntity } = useStore();
 
   // Display Variables
   const reportFieldDataEntities = report?.fieldData[entityType] || [];
@@ -80,66 +52,55 @@ export const DynamicModalOverlayReportPageV2 = ({
     setSidebarHidden(true);
   };
 
-  const closeEntityDetailsOverlay = () => {
-    window.scrollTo(0, 0);
-    setSelectedEntity(undefined);
-    setIsEntityDetailsOpen(false);
-    setSidebarHidden(false);
-  };
-
-  const onSubmit = async (enteredData: AnyObject) => {
-    if (userIsEndUser) {
-      setSubmitting(true);
-      const latestReport = await waitForAutosavesAndGetReport(report);
-      const reportKeys = {
-        reportType: latestReport.reportType,
-        state,
-        id: latestReport.id,
-      };
-      const currentEntities = [...(latestReport.fieldData[entityType] || [])];
-      const selectedEntityIndex = currentEntities.findIndex(
-        (entity: EntityShape) => entity.id === selectedEntity?.id
-      );
-      const nonTableFields = form.fields
-        .filter(isFieldElement)
-        .filter((f) => !isTableField(f));
-      const filteredFormData = filterFormData(enteredData, nonTableFields);
-      const entriesToClear = getEntriesToClear(enteredData, nonTableFields);
-      const newEntity = {
-        ...currentEntities[selectedEntityIndex],
-        ...filteredFormData,
-      };
-      const newEntities = [...currentEntities];
-      newEntities[selectedEntityIndex] = newEntity;
-      newEntities[selectedEntityIndex] = setClearedEntriesToDefaultValue(
-        newEntities[selectedEntityIndex],
-        entriesToClear
-      );
-      const shouldSave = entityWasUpdated(
-        currentEntities[selectedEntityIndex],
-        newEntity
-      );
-      if (shouldSave) {
-        const dataToWrite = {
-          metadata: {
-            status: ReportStatus.IN_PROGRESS,
-            lastAlteredBy: full_name,
-          },
-          fieldData: {
-            [entityType]: newEntities,
-          },
-        };
-        await updateReport(reportKeys, dataToWrite);
-      }
-      setSubmitting(false);
-    }
-    closeEntityDetailsOverlay();
-    setSidebarHidden(false);
-  };
-
-  useEffect(() => {
-    if (overlayForm) setForm(overlayForm);
-  }, [overlayForm]);
+  // const onSubmit = async (enteredData: AnyObject) => {
+  //   if (userIsEndUser) {
+  //     setSubmitting(true);
+  //     const latestReport = await waitForAutosavesAndGetReport(report);
+  //     const reportKeys = {
+  //       reportType: latestReport.reportType,
+  //       state,
+  //       id: latestReport.id,
+  //     };
+  //     const currentEntities = [...(latestReport.fieldData[entityType] || [])];
+  //     const selectedEntityIndex = currentEntities.findIndex(
+  //       (entity: EntityShape) => entity.id === selectedEntity?.id
+  //     );
+  //     const nonTableFields = form.fields
+  //       .filter(isFieldElement)
+  //       .filter((f) => !isTableField(f));
+  //     const filteredFormData = filterFormData(enteredData, nonTableFields);
+  //     const entriesToClear = getEntriesToClear(enteredData, nonTableFields);
+  //     const newEntity = {
+  //       ...currentEntities[selectedEntityIndex],
+  //       ...filteredFormData,
+  //     };
+  //     const newEntities = [...currentEntities];
+  //     newEntities[selectedEntityIndex] = newEntity;
+  //     newEntities[selectedEntityIndex] = setClearedEntriesToDefaultValue(
+  //       newEntities[selectedEntityIndex],
+  //       entriesToClear
+  //     );
+  //     const shouldSave = entityWasUpdated(
+  //       currentEntities[selectedEntityIndex],
+  //       newEntity
+  //     );
+  //     if (shouldSave) {
+  //       const dataToWrite = {
+  //         metadata: {
+  //           status: ReportStatus.IN_PROGRESS,
+  //           lastAlteredBy: full_name,
+  //         },
+  //         fieldData: {
+  //           [entityType]: newEntities,
+  //         },
+  //       };
+  //       await updateReport(reportKeys, dataToWrite);
+  //     }
+  //     setSubmitting(false);
+  //   }
+  //   closeEntityDetailsOverlay();
+  //   setSidebarHidden(false);
+  // };
 
   const tablePage = () => {
     return (
@@ -160,7 +121,6 @@ export const DynamicModalOverlayReportPageV2 = ({
         <Table content={tableHeaders()}>
           {reportFieldDataEntities.map((entity: EntityShape) => (
             <EntityRow
-              entering={entering}
               entity={entity}
               entityInfo={entityInfo}
               entityType={entityType}
@@ -178,19 +138,7 @@ export const DynamicModalOverlayReportPageV2 = ({
   const detailsOverlay = () => {
     return (
       <EntityProvider>
-        <EntityDetailsOverlayV2
-          backButtonText={verbiage.backButtonText}
-          closeEntityDetailsOverlay={closeEntityDetailsOverlay}
-          disabled={isDisabled}
-          editable={editable}
-          form={form}
-          onSubmit={onSubmit}
-          route={route}
-          selectedEntity={selectedEntity}
-          submitting={submitting}
-          setEntering={setEntering}
-          validateOnRender={false}
-        />
+        <EntityDetailsOverlayV2 route={route} />
       </EntityProvider>
     );
   };

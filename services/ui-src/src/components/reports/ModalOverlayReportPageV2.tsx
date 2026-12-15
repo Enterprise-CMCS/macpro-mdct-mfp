@@ -1,4 +1,4 @@
-import { ComponentClass, useContext, useEffect, useState } from "react";
+import { ComponentClass } from "react";
 import { Helmet as HelmetImport, HelmetProps } from "react-helmet";
 // components
 import { Box, Button, Heading, Image, useDisclosure } from "@chakra-ui/react";
@@ -6,74 +6,48 @@ import {
   AddEditEntityModal,
   Alert,
   DeleteEntityModal,
-  EntityDetailsOverlayV2,
-  EntityProvider,
   EntityRow,
-  ReportContext,
   ReportPageIntro,
   Table,
 } from "components";
 // types
 import {
   AlertTypes,
-  AnyObject,
   EntityShape,
   ErrorVerbiage,
-  FormJson,
   ModalOverlayReportPageShape,
   ReportShape,
-  ReportStatus,
   ReportType,
 } from "types";
 // utils
 import {
-  entityWasUpdated,
-  filterFormData,
-  getEntriesToClear,
   getPageTitle,
   getReportVerbiage,
-  isClosedInitiative,
-  isFieldElement,
-  isTableField,
   resetClearProp,
-  setClearedEntriesToDefaultValue,
   useBreakpoint,
   useStore,
-  waitForAutosavesAndGetReport,
 } from "utils";
 import { getWPAlertStatus } from "../alerts/getWPAlertStatus";
 // assets
 import addIcon from "assets/icons/icon_add_white.png";
 import { useNavigate, useParams } from "react-router";
 
-export const ModalOverlayReportPageV2 = ({
-  route,
-  setSidebarHidden,
-}: Props) => {
+export const ModalOverlayReportPageV2 = ({ route }: Props) => {
   const Helmet = HelmetImport as ComponentClass<HelmetProps>;
 
   // Route Information
-  const { entityInfo, entityType, modalForm, overlayForm, verbiage } = route;
+  const { entityInfo, entityType, modalForm, verbiage } = route;
   // Context Information
   const { isMobile, isTablet } = useBreakpoint();
-  const { updateReport } = useContext(ReportContext);
-  const [isEntityDetailsOpen, setIsEntityDetailsOpen] = useState<boolean>();
-  const [entering, setEntering] = useState<boolean>(false);
-  const [form, setForm] = useState<FormJson>({} as FormJson);
-  const [submitting, setSubmitting] = useState<boolean>(false);
   const { reportType, reportId, pageId, sectionId } = useParams();
   const navigate = useNavigate();
 
   // State management
-  const { full_name, state, userIsAdmin, userIsEndUser, userIsReadOnly } =
-    useStore().user ?? {};
   const {
-    editable,
     report = {} as ReportShape,
     selectedEntity,
     setSelectedEntity,
   } = useStore();
-  const isDisabled = Boolean(userIsAdmin || userIsReadOnly || !editable);
 
   // Display route
   const reportFieldDataEntities = report?.fieldData[entityType] || [];
@@ -137,88 +111,8 @@ export const ModalOverlayReportPageV2 = ({
   // Open/Close overlay action methods
   const openEntityDetailsOverlay = (entity: EntityShape) => {
     window.scrollTo(0, 0);
-    setSelectedEntity(entity);
-    setIsEntityDetailsOpen(true);
-    setSidebarHidden(true);
     navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}/${entity.id}`);
   };
-
-  const closeEntityDetailsOverlay = () => {
-    window.scrollTo(0, 0);
-    setSelectedEntity(undefined);
-    setIsEntityDetailsOpen(false);
-    setSidebarHidden(false);
-    navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}`);
-  };
-
-  const onSubmit = async (enteredData: AnyObject) => {
-    if (userIsEndUser) {
-      setSubmitting(true);
-      const latestReport = await waitForAutosavesAndGetReport(report);
-      const reportKeys = {
-        reportType: latestReport.reportType,
-        state,
-        id: latestReport.id,
-      };
-      const currentEntities = [...(latestReport.fieldData[entityType] || [])];
-      const selectedEntityIndex = currentEntities.findIndex(
-        (entity: EntityShape) => entity.id === selectedEntity?.id
-      );
-      const nonTableFields = form.fields
-        .filter(isFieldElement)
-        .filter((f) => !isTableField(f))
-        // close-out fields are saved from the close-out modal, not this form
-        .filter((f) => !f.forCopyoverOnly);
-      const filteredFormData = filterFormData(enteredData, nonTableFields);
-      const entriesToClear = getEntriesToClear(enteredData, nonTableFields);
-      const closeOutInitiative = isClosedInitiative(enteredData)
-        ? {
-            closedBy: full_name,
-            isInitiativeClosed: true,
-          }
-        : {};
-      const newEntity = {
-        ...currentEntities[selectedEntityIndex],
-        ...filteredFormData,
-        ...closeOutInitiative,
-      };
-      const newEntities = [...currentEntities];
-      newEntities[selectedEntityIndex] = newEntity;
-      newEntities[selectedEntityIndex] = setClearedEntriesToDefaultValue(
-        newEntities[selectedEntityIndex],
-        entriesToClear
-      );
-      const shouldSave = entityWasUpdated(
-        currentEntities[selectedEntityIndex],
-        newEntity
-      );
-      if (shouldSave) {
-        const dataToWrite = {
-          metadata: {
-            status: ReportStatus.IN_PROGRESS,
-            lastAlteredBy: full_name,
-          },
-          fieldData: {
-            [entityType]: newEntities,
-          },
-        };
-        await updateReport(reportKeys, dataToWrite);
-      }
-      setSubmitting(false);
-    }
-    closeEntityDetailsOverlay();
-    setSidebarHidden(false);
-  };
-
-  useEffect(() => {
-    const fields = report.isCopied
-      ? overlayForm.fields
-      : overlayForm.fields.filter((f) => !f.forCopyoverOnly);
-    setForm({
-      ...overlayForm,
-      fields,
-    });
-  }, [overlayForm, report.isCopied]);
 
   const tablePage = () => {
     return (
@@ -247,7 +141,6 @@ export const ModalOverlayReportPageV2 = ({
           <Table content={tableHeaders()} variant="initiative">
             {reportFieldDataEntities.map((entity: EntityShape) => (
               <EntityRow
-                entering={entering}
                 entity={entity}
                 entityInfo={entityInfo}
                 entityType={entityType}
@@ -295,34 +188,11 @@ export const ModalOverlayReportPageV2 = ({
     );
   };
 
-  const detailsOverlay = () => {
-    return (
-      <EntityProvider>
-        <EntityDetailsOverlayV2
-          backButtonText={verbiage.backButtonText}
-          closeEntityDetailsOverlay={closeEntityDetailsOverlay}
-          disabled={isDisabled}
-          editable={editable}
-          errorMessage={verbiage.errorMessage}
-          form={form}
-          onSubmit={onSubmit}
-          route={route}
-          selectedEntity={selectedEntity}
-          submitting={submitting}
-          setEntering={setEntering}
-          validateOnRender={false}
-        />
-      </EntityProvider>
-    );
-  };
-
-  return isEntityDetailsOpen ? detailsOverlay() : tablePage();
+  return tablePage();
 };
 
 interface Props {
   route: ModalOverlayReportPageShape;
-  setSidebarHidden: Function;
-  validateOnRender?: boolean;
 }
 
 const sx = {

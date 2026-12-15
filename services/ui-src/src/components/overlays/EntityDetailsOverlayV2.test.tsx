@@ -6,16 +6,14 @@ import { EntityDetailsOverlayV2 } from "./EntityDetailsOverlayV2";
 // utils
 import {
   mockEntityStore,
-  mockModalOverlayForm,
   mockModalOverlayReportPageJson,
-  mockModalOverlayReportPageVerbiage,
   mockStateUserStore,
   mockWpReportContext,
   RouterWrappedComponent,
 } from "utils/testing/setupTest";
 import { useStore } from "utils";
 import { ReportContext } from "components";
-import { EntityShape, ReportType } from "types";
+import { ReportType } from "types";
 
 const mockCloseEntityDetailsOverlay = vi.fn();
 const mockOnSubmit = vi.fn();
@@ -41,26 +39,10 @@ vi.mock("utils/autosave/autosave", () => ({
   enqueueWrite: vi.fn().mockImplementation((work) => work()),
 }));
 
-const entityDetailsOverlayComponent = (
-  editable: boolean = true,
-  selectedEntity: EntityShape = mockEntityStore.selectedEntity as EntityShape
-) => (
+const entityDetailsOverlayComponent = () => (
   <RouterWrappedComponent>
     <ReportContext.Provider value={mockWpReportContext}>
-      <EntityDetailsOverlayV2
-        backButtonText="Mock back button text"
-        closeEntityDetailsOverlay={mockCloseEntityDetailsOverlay}
-        disabled={false}
-        editable={editable}
-        errorMessage={mockModalOverlayReportPageVerbiage.errorMessage}
-        form={mockModalOverlayForm}
-        onSubmit={mockOnSubmit}
-        route={mockModalOverlayReportPageJson}
-        selectedEntity={selectedEntity}
-        submitting={false}
-        setEntering={vi.fn()}
-        validateOnRender={false}
-      />
+      <EntityDetailsOverlayV2 route={mockModalOverlayReportPageJson} />
     </ReportContext.Provider>
   </RouterWrappedComponent>
 );
@@ -103,11 +85,7 @@ describe("<EntityDetailsOverlayV2 />", () => {
   });
 
   test("updates initiative endDates", async () => {
-    const copiedEntity = {
-      ...mockEntityStore.selectedEntity,
-      isCopied: true,
-    } as EntityShape;
-    render(entityDetailsOverlayComponent(true, copiedEntity));
+    render(entityDetailsOverlayComponent());
 
     const endDate = screen.getByRole("textbox", {
       name: "mock end date field",
@@ -144,13 +122,8 @@ describe("<EntityDetailsOverlayV2 />", () => {
   });
 
   test("shows alert for initiative close-out", async () => {
-    const closedOutEntity = {
-      ...mockEntityStore.selectedEntity,
-      isCopied: true,
-    } as EntityShape;
-
     await act(async () => {
-      await render(entityDetailsOverlayComponent(true, closedOutEntity));
+      await render(entityDetailsOverlayComponent());
     });
 
     await act(async () => {
@@ -186,7 +159,7 @@ describe("<EntityDetailsOverlayV2 />", () => {
   });
 
   test("shows Return button for non-editable form", async () => {
-    render(entityDetailsOverlayComponent(false));
+    render(entityDetailsOverlayComponent());
     const button = screen.getByRole("button", {
       name: "Return",
     });
@@ -199,14 +172,9 @@ describe("<EntityDetailsOverlayV2 />", () => {
       ...mockEntityStore,
       report: { reportType: ReportType.SAR } as any,
     });
-    const closedEntity = {
-      ...mockEntityStore.selectedEntity,
-      isCopied: true,
-      isInitiativeClosed: true,
-    } as EntityShape;
 
     await act(async () => {
-      await render(entityDetailsOverlayComponent(true, closedEntity));
+      await render(entityDetailsOverlayComponent());
     });
 
     expect(screen.getByRole("button", { name: "Save & return" })).toBeVisible();
@@ -218,14 +186,9 @@ describe("<EntityDetailsOverlayV2 />", () => {
       ...mockEntityStore,
       report: { reportType: ReportType.WP } as any,
     });
-    const closedEntity = {
-      ...mockEntityStore.selectedEntity,
-      isCopied: true,
-      isInitiativeClosed: true,
-    } as EntityShape;
 
     await act(async () => {
-      await render(entityDetailsOverlayComponent(true, closedEntity));
+      await render(entityDetailsOverlayComponent());
     });
 
     expect(screen.getByRole("button", { name: "Return" })).toBeVisible();
