@@ -17,6 +17,7 @@ import {
   getEligibleWorkPlan,
 } from "utils";
 import {
+  CompletionData,
   ErrorVerbiage,
   ReportContextShape,
   ReportKeys,
@@ -83,6 +84,20 @@ export const ReportProvider = ({ children }: Props) => {
         "selectedReportBasePath",
         report.formTemplate.basePath
       );
+      //loop through completionStatus and insert report id into path
+      if (report.completionStatus) {
+        const modifyCompleteStatus = (
+          status: CompletionData
+        ): CompletionData => {
+          return Object.fromEntries(
+            Object.entries(status).map(([key, value]) => [
+              key.split("/").toSpliced(2, 0, report.id).join("/"),
+              typeof value == "object" ? modifyCompleteStatus(value) : value,
+            ])
+          );
+        };
+        report.completionStatus = modifyCompleteStatus(report.completionStatus);
+      }
 
       //the assumption made is that the report being passed in is always a fresh copy, else this code will become a problem
       const modifyReportPath = (routes: ReportRoute[]): ReportRoute[] => {
