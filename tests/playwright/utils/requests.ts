@@ -1,6 +1,16 @@
 // TODO: Create a requests directory and break this file into smaller modules
 import { request } from "@playwright/test";
 import * as aws4 from "aws4";
+import {
+  isUserRole,
+  UserRoles,
+} from "../../../services/app-api/utils/types/users";
+
+export interface RawApiResponse {
+  status: number;
+  statusText: string;
+  rawText: string;
+}
 
 interface CompletionStatus {
   [key: string]: boolean | CompletionStatus;
@@ -105,7 +115,8 @@ function generateAPIHeaders(
   authData: AuthData,
   method?: string,
   endpoint?: string,
-  body?: string
+  body?: string,
+  token = authData.idToken
 ): Record<string, string> {
   const now = new Date();
   const amzDate = now.toISOString().replaceAll(/[:-]|\.\d{3}/g, "");
@@ -115,7 +126,7 @@ function generateAPIHeaders(
     "Accept-Language": "en-US,en;q=0.9",
     Origin: authData.origin,
     Referer: authData.href,
-    "x-api-key": authData.idToken,
+    "x-api-key": token,
     "x-amz-security-token": authData.awsSessionToken,
     "x-amz-date": amzDate,
   };
@@ -184,6 +195,35 @@ async function makeAuthenticatedRequest(
   body?: any,
   userType: "ADMIN" | "STATE" = "ADMIN"
 ): Promise<any> {
+  const response = await makeAuthenticatedRawRequest(
+    method,
+    endpoint,
+    body,
+    userType
+  );
+
+  if (response.status < 200 || response.status >= 300) {
+    console.log(`❌ Request failed: ${response.status} ${response.statusText}`);
+    console.log(`📄 Response body: ${response.rawText}`);
+    throw new Error(
+      `API request failed: ${response.status} ${response.statusText} Endpoint: ${endpoint} Response: ${response.rawText}`
+    );
+  }
+
+  if (method === "DELETE") {
+    return null;
+  }
+
+  return JSON.parse(response.rawText);
+}
+
+export async function makeAuthenticatedRawRequest(
+  method: "GET" | "PUT" | "POST" | "DELETE",
+  endpoint: string,
+  body?: any,
+  userType: "ADMIN" | "STATE" = "ADMIN",
+  token?: string
+): Promise<RawApiResponse> {
   const authData = getAuthDataFromEnv(userType);
   const apiContext = await request.newContext();
 
@@ -193,49 +233,56 @@ async function makeAuthenticatedRequest(
         ? JSON.stringify(body)
         : undefined;
 
-    const headers = generateAPIHeaders(authData, method, endpoint, bodyString);
+    const headers = generateAPIHeaders(
+      authData,
+      method,
+      endpoint,
+      bodyString,
+      token
+    );
 
-    const requestOptions: any = { headers };
+    const response = await apiContext.fetch(endpoint, {
+      method,
+      headers,
+      data: bodyString,
+    });
 
-    if (bodyString) {
-      requestOptions.data = bodyString;
-    }
-
-    let response;
-    switch (method) {
-      case "GET":
-        response = await apiContext.get(endpoint, { headers });
-        break;
-      case "PUT":
-        response = await apiContext.put(endpoint, requestOptions);
-        break;
-      case "POST":
-        response = await apiContext.post(endpoint, requestOptions);
-        break;
-      case "DELETE":
-        response = await apiContext.delete(endpoint, { headers });
-        break;
-    }
-
-    if (!response.ok()) {
-      const responseText = await response.text();
-      console.log(
-        `❌ Request failed: ${response.status()} ${response.statusText()}`
-      );
-      console.log(`📄 Response body: ${responseText}`);
-      throw new Error(
-        `API request failed: ${response.status()} ${response.statusText()} Endpoint: ${endpoint} Response: ${responseText}`
-      );
-    }
-
-    if (method === "DELETE") {
-      return null;
-    }
-
-    return await response.json();
+    return {
+      status: response.status(),
+      statusText: response.statusText(),
+      rawText: await response.text(),
+    };
   } finally {
     await apiContext.dispose();
   }
+}
+
+export function buildForgedJwt(): string {
+  const token = getAuthDataFromEnv("STATE").idToken;
+  const parts = token.split(".");
+  const encodedPayload = parts[1];
+  if (parts.length !== 3 || parts.some((part) => !part)) {
+    throw new Error("Cannot build a forged JWT from an invalid token");
+  }
+
+  const payload: unknown = JSON.parse(
+    Buffer.from(encodedPayload, "base64url").toString("utf8")
+  );
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    Array.isArray(payload) ||
+    !("custom:cms_roles" in payload) ||
+    typeof payload["custom:cms_roles"] !== "string" ||
+    payload["custom:cms_roles"].split(",").find(isUserRole) !==
+      UserRoles.STATE_USER
+  ) {
+    throw new Error("The test user must have the state-user role");
+  }
+  parts[1] = Buffer.from(
+    JSON.stringify({ ...payload, "custom:cms_roles": UserRoles.ADMIN })
+  ).toString("base64url");
+  return parts.join(".");
 }
 
 /**
