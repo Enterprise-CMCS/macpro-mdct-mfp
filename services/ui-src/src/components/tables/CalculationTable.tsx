@@ -175,6 +175,21 @@ export const CalculationTable = ({
   const tableEmpty =
     tableData.rows.length === 0 && tableData.dynamicRows?.length === 0;
 
+  //adjust error message with link to include reportId
+  if (
+    verbiage &&
+    verbiage.errorMessage &&
+    typeof verbiage.errorMessage !== "string"
+  ) {
+    const { id } = report!;
+    verbiage.errorMessage = verbiage.errorMessage.map((message) => {
+      if (message.props && "to" in message.props) {
+        message.props.to = message.props.to.replace(":reportId", id);
+      }
+      return message;
+    });
+  }
+
   return (
     <Box sx={sx.box}>
       {verbiage?.errorMessage && showError && (

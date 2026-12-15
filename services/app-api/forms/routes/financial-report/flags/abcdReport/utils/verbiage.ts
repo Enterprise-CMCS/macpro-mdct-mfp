@@ -57,7 +57,7 @@ export const errorMessageWithFmapLink = [
     type: "internalLink",
     content: "add FMAP Percentages",
     props: {
-      to: "/financial-report/fmap-percentages",
+      to: "/financial-report/:reportId/fmap-percentages",
     },
   },
   {
