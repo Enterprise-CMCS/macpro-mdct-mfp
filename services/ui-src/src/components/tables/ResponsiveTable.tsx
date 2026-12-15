@@ -39,7 +39,7 @@ const HorizontalTable = (
       {headers && (
         <Thead>
           {headers.map((row, rIndex) => (
-            <Tr>
+            <Tr key={`header-tr-${id}`}>
               {row.map((col, cIndex) => (
                 <Th
                   key={`${id}-thead-row-${rIndex}-cell-${cIndex}`}
@@ -57,7 +57,7 @@ const HorizontalTable = (
       {rows && (
         <Tbody>
           {rows.map((row: any[], rIndex) => (
-            <Tr>
+            <Tr key={`body-tr-${rIndex}`}>
               {"length" in row ? (
                 row.map((col, cIndex) => (
                   <Td
@@ -76,10 +76,10 @@ const HorizontalTable = (
       )}
       {foot && (
         <Tfoot>
-          {foot.map((row) => (
-            <Tr>
-              {row.map((col) => (
-                <Td>{col}</Td>
+          {foot.map((row, rIndex) => (
+            <Tr key={`foot-tr-${rIndex}`}>
+              {row.map((col, cIndex) => (
+                <Td key={`foot-td-${cIndex}`}>{col}</Td>
               ))}
             </Tr>
           ))}
