@@ -31,8 +31,6 @@ const mockedUseStore = useStore as MockedFunction<typeof useStore>;
 vi.mock("utils/other/useBreakpoint");
 const mockUseBreakpoint = useBreakpoint as MockedFunction<typeof useBreakpoint>;
 
-const mockSetSidebarHidden = vi.fn();
-
 const {
   addEditModalAddTitle,
   addEditModalEditTitle,
@@ -60,10 +58,7 @@ const modalOverlayReportPageComponent = (
 ) => (
   <RouterWrappedComponent>
     <ReportContext.Provider value={mockWpReportContext}>
-      <ModalOverlayReportPageV2
-        route={route}
-        setSidebarHidden={mockSetSidebarHidden}
-      />
+      <ModalOverlayReportPageV2 route={route} />
     </ReportContext.Provider>
   </RouterWrappedComponent>
 );

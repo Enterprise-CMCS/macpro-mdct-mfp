@@ -5,6 +5,7 @@ import {
   DrawerReportPage,
   DynamicModalOverlayReportPage,
   DynamicModalOverlayReportPageV2,
+  EntityDetailsOverlayV2,
   ModalDrawerReportPage,
   ModalOverlayReportPage,
   ModalOverlayReportPageV2,
@@ -42,7 +43,7 @@ import { DevTools, ToolType } from "components/devTools/DevTools";
 export const ReportPageWrapper = () => {
   const { report, setEditable } = useStore();
   const { state, userIsReadOnly, userIsAdmin } = useStore().user ?? {};
-  const { reportType, reportId, pageId, sectionId } = useParams();
+  const { reportType, reportId, pageId, sectionId, subsectionId } = useParams();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -86,14 +87,15 @@ export const ReportPageWrapper = () => {
   }, [reportId]);
 
   useEffect(() => {
-    const path = `/${[reportType, reportId, pageId, sectionId].filter(Boolean).join("/")}`;
+    const path = `/${[reportType, reportId, pageId, sectionId, subsectionId].filter(Boolean).join("/")}`;
     const reportTemplate = report?.formTemplate.flatRoutes!.find(
       (route: ReportRoute) => route.path == path
     );
+    showSidebar();
     if (reportTemplate) {
       setReportTemplate(reportTemplate);
     }
-  }, [pageId, sectionId]);
+  }, [pageId, sectionId, subsectionId]);
 
   if (isLoading && !reportTemplate) {
     return (
@@ -115,12 +117,20 @@ export const ReportPageWrapper = () => {
         );
       case PageTypes.MODAL_OVERLAY:
         if (!hasEntitySteps(route)) {
-          return (
-            <ModalOverlayReportPageV2
-              route={route as ModalOverlayReportPageShape}
-              setSidebarHidden={setSidebarHidden}
-            />
-          );
+          if (subsectionId) {
+            return (
+              <EntityDetailsOverlayV2
+                route={route as ModalOverlayReportPageShape}
+                setSidebarHidden={setSidebarHidden}
+              />
+            );
+          } else {
+            return (
+              <ModalOverlayReportPageV2
+                route={route as ModalOverlayReportPageShape}
+              />
+            );
+          }
         }
 
         return (
@@ -131,12 +141,20 @@ export const ReportPageWrapper = () => {
         );
       case PageTypes.DYNAMIC_MODAL_OVERLAY:
         if (!hasInitiativesWithEntitySteps(route)) {
-          return (
-            <DynamicModalOverlayReportPageV2
-              route={route as DynamicModalOverlayReportPageShape}
-              setSidebarHidden={setSidebarHidden}
-            />
-          );
+          if (sectionId) {
+            return (
+              <EntityDetailsOverlayV2
+                route={route as DynamicModalOverlayReportPageShape}
+                setSidebarHidden={setSidebarHidden}
+              />
+            );
+          } else {
+            return (
+              <DynamicModalOverlayReportPageV2
+                route={route as DynamicModalOverlayReportPageShape}
+              />
+            );
+          }
         }
 
         return (
