@@ -5,6 +5,10 @@ import {
   isUserRole,
   UserRoles,
 } from "../../../services/app-api/utils/types/users";
+import {
+  isStateAbbr,
+  StateAbbr,
+} from "../../../services/app-api/utils/constants/constants";
 
 export interface RawApiResponse {
   status: number;
@@ -257,25 +261,45 @@ export async function makeAuthenticatedRawRequest(
   }
 }
 
-export function buildForgedJwt(): string {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function getStateUserTokenPayload(): {
+  parts: string[];
+  payload: Record<string, unknown>;
+} {
   const token = getAuthDataFromEnv("STATE").idToken;
   const parts = token.split(".");
   const encodedPayload = parts[1];
   if (parts.length !== 3 || parts.some((part) => !part)) {
-    throw new Error("Cannot build a forged JWT from an invalid token");
+    throw new Error("The state-user ID token has an invalid format");
   }
 
   const payload: unknown = JSON.parse(
     Buffer.from(encodedPayload, "base64url").toString("utf8")
   );
+  if (!isRecord(payload)) {
+    throw new Error("The state-user ID token has an invalid payload");
+  }
+  return { parts, payload };
+}
+
+export function getStateUserState(): StateAbbr {
+  const { payload } = getStateUserTokenPayload();
+  const state = payload["custom:cms_state"];
+  if (typeof state !== "string" || !isStateAbbr(state)) {
+    throw new Error("The state-user ID token has an invalid or missing state");
+  }
+  return state;
+}
+
+export function buildForgedJwt(): string {
+  const { parts, payload } = getStateUserTokenPayload();
+  const roles = payload["custom:cms_roles"];
   if (
-    !payload ||
-    typeof payload !== "object" ||
-    Array.isArray(payload) ||
-    !("custom:cms_roles" in payload) ||
-    typeof payload["custom:cms_roles"] !== "string" ||
-    payload["custom:cms_roles"].split(",").find(isUserRole) !==
-      UserRoles.STATE_USER
+    typeof roles !== "string" ||
+    roles.split(",").find(isUserRole) !== UserRoles.STATE_USER
   ) {
     throw new Error("The test user must have the state-user role");
   }

@@ -1,12 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { stateAbbreviation } from "../../utils/consts";
 import {
   buildForgedJwt,
+  getStateUserState,
   makeAuthenticatedRawRequest,
 } from "../../utils/requests";
-
-const ownState = stateAbbreviation.toUpperCase();
-const otherState = ownState === "PR" ? "SC" : "PR";
 
 function reportsUrl(state: string): string {
   if (!process.env.API_URL) {
@@ -16,10 +13,10 @@ function reportsUrl(state: string): string {
 }
 
 test.describe("Authentic JWT", () => {
-  test("state user can read their own reports", async () => {
+  test("should allow state user to read their own reports", async () => {
     const response = await makeAuthenticatedRawRequest(
       "GET",
-      reportsUrl(ownState),
+      reportsUrl(getStateUserState()),
       undefined,
       "STATE"
     );
@@ -28,10 +25,10 @@ test.describe("Authentic JWT", () => {
 });
 
 test.describe("Forged JWT", () => {
-  test("state user cannot claim an admin role", async () => {
+  test("should not allow state user to claim an admin role", async () => {
     const response = await makeAuthenticatedRawRequest(
       "GET",
-      reportsUrl(ownState),
+      reportsUrl(getStateUserState()),
       undefined,
       "STATE",
       buildForgedJwt()
@@ -41,7 +38,9 @@ test.describe("Forged JWT", () => {
 });
 
 test.describe("Cross-state access", () => {
-  test("state user cannot read another state's reports", async () => {
+  test("should not allow state user to read another state's reports", async () => {
+    const ownState = getStateUserState();
+    const otherState = ownState === "PR" ? "SC" : "PR";
     const response = await makeAuthenticatedRawRequest(
       "GET",
       reportsUrl(otherState),
@@ -49,5 +48,8 @@ test.describe("Cross-state access", () => {
       "STATE"
     );
     expect(response.status).toBe(403);
+    expect(response.rawText).toBe(
+      JSON.stringify("User is not authorized to access this resource.")
+    );
   });
 });
