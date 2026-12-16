@@ -249,6 +249,7 @@ export async function makeAuthenticatedRawRequest(
       method,
       headers,
       data: bodyString,
+      maxRedirects: 0,
     });
 
     return {

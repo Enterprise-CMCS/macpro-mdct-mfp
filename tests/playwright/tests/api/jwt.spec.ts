@@ -5,6 +5,8 @@ import {
   makeAuthenticatedRawRequest,
 } from "../../utils/requests";
 
+test.use({ trace: "off" });
+
 function reportsUrl(state: string): string {
   if (!process.env.API_URL) {
     throw new Error("Missing API_URL for JWT authorization test");
