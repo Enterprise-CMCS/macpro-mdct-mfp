@@ -221,12 +221,11 @@ async function makeAuthenticatedRequest(
   return JSON.parse(response.rawText);
 }
 
-export async function makeAuthenticatedRawRequest(
+async function makeAuthenticatedRawRequest(
   method: "GET" | "PUT" | "POST" | "DELETE",
   endpoint: string,
   body?: any,
-  userType: "ADMIN" | "STATE" = "ADMIN",
-  token?: string
+  userType: "ADMIN" | "STATE" = "ADMIN"
 ): Promise<RawApiResponse> {
   const authData = getAuthDataFromEnv(userType);
   const apiContext = await request.newContext();
@@ -237,13 +236,7 @@ export async function makeAuthenticatedRawRequest(
         ? JSON.stringify(body)
         : undefined;
 
-    const headers = generateAPIHeaders(
-      authData,
-      method,
-      endpoint,
-      bodyString,
-      token
-    );
+    const headers = generateAPIHeaders(authData, method, endpoint, bodyString);
 
     const response = await apiContext.fetch(endpoint, {
       method,
@@ -262,6 +255,7 @@ export async function makeAuthenticatedRawRequest(
   }
 }
 
+// Node fetch avoids Playwright request logs that can expose credential headers.
 export async function makeAuthenticatedJwtRequest(
   endpoint: string,
   token?: string
@@ -311,9 +305,17 @@ function getStateUserTokenPayload(): {
     throw new Error("The state-user ID token has an invalid format");
   }
 
-  const payload: unknown = JSON.parse(
-    Buffer.from(encodedPayload, "base64url").toString("utf8")
-  );
+  let payload: unknown;
+  try {
+    payload = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8")
+    );
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new SyntaxError("The state-user ID token has an invalid payload");
+    }
+    throw error;
+  }
   if (!isRecord(payload)) {
     throw new Error("The state-user ID token has an invalid payload");
   }
