@@ -1,14 +1,8 @@
-import { ComponentClass, useState } from "react";
+import { ComponentClass } from "react";
 import { Helmet as HelmetImport, HelmetProps } from "react-helmet";
 // components
 import { Box, Heading } from "@chakra-ui/react";
-import {
-  EntityDetailsOverlayV2,
-  EntityProvider,
-  EntityRow,
-  ReportPageIntro,
-  Table,
-} from "components";
+import { EntityRow, ReportPageIntro, Table } from "components";
 // types
 import {
   DynamicModalOverlayReportPageShape,
@@ -17,11 +11,9 @@ import {
 } from "types";
 // utils
 import { getPageTitle, parseCustomHtml, useBreakpoint, useStore } from "utils";
+import { useNavigate, useParams } from "react-router";
 
-export const DynamicModalOverlayReportPageV2 = ({
-  route,
-  setSidebarHidden,
-}: Props) => {
+export const DynamicModalOverlayReportPageV2 = ({ route }: Props) => {
   const Helmet = HelmetImport as ComponentClass<HelmetProps>;
 
   // Route Information
@@ -29,10 +21,11 @@ export const DynamicModalOverlayReportPageV2 = ({
 
   // Context Information
   const { isTablet, isMobile } = useBreakpoint();
-  const [isEntityDetailsOpen, setIsEntityDetailsOpen] = useState<boolean>();
+  const { reportType, reportId, pageId } = useParams();
+  const navigate = useNavigate();
 
   // State management
-  const { report = {} as ReportShape, setSelectedEntity } = useStore();
+  const { report = {} as ReportShape } = useStore();
 
   // Display Variables
   const reportFieldDataEntities = report?.fieldData[entityType] || [];
@@ -47,60 +40,8 @@ export const DynamicModalOverlayReportPageV2 = ({
   // Open/Close overlay action methods
   const openEntityDetailsOverlay = (entity: EntityShape) => {
     window.scrollTo(0, 0);
-    setSelectedEntity(entity);
-    setIsEntityDetailsOpen(true);
-    setSidebarHidden(true);
+    navigate(`/${reportType}/${reportId}/${pageId}/${entity.id}`);
   };
-
-  // const onSubmit = async (enteredData: AnyObject) => {
-  //   if (userIsEndUser) {
-  //     setSubmitting(true);
-  //     const latestReport = await waitForAutosavesAndGetReport(report);
-  //     const reportKeys = {
-  //       reportType: latestReport.reportType,
-  //       state,
-  //       id: latestReport.id,
-  //     };
-  //     const currentEntities = [...(latestReport.fieldData[entityType] || [])];
-  //     const selectedEntityIndex = currentEntities.findIndex(
-  //       (entity: EntityShape) => entity.id === selectedEntity?.id
-  //     );
-  //     const nonTableFields = form.fields
-  //       .filter(isFieldElement)
-  //       .filter((f) => !isTableField(f));
-  //     const filteredFormData = filterFormData(enteredData, nonTableFields);
-  //     const entriesToClear = getEntriesToClear(enteredData, nonTableFields);
-  //     const newEntity = {
-  //       ...currentEntities[selectedEntityIndex],
-  //       ...filteredFormData,
-  //     };
-  //     const newEntities = [...currentEntities];
-  //     newEntities[selectedEntityIndex] = newEntity;
-  //     newEntities[selectedEntityIndex] = setClearedEntriesToDefaultValue(
-  //       newEntities[selectedEntityIndex],
-  //       entriesToClear
-  //     );
-  //     const shouldSave = entityWasUpdated(
-  //       currentEntities[selectedEntityIndex],
-  //       newEntity
-  //     );
-  //     if (shouldSave) {
-  //       const dataToWrite = {
-  //         metadata: {
-  //           status: ReportStatus.IN_PROGRESS,
-  //           lastAlteredBy: full_name,
-  //         },
-  //         fieldData: {
-  //           [entityType]: newEntities,
-  //         },
-  //       };
-  //       await updateReport(reportKeys, dataToWrite);
-  //     }
-  //     setSubmitting(false);
-  //   }
-  //   closeEntityDetailsOverlay();
-  //   setSidebarHidden(false);
-  // };
 
   const tablePage = () => {
     return (
@@ -135,21 +76,11 @@ export const DynamicModalOverlayReportPageV2 = ({
     );
   };
 
-  const detailsOverlay = () => {
-    return (
-      <EntityProvider>
-        <EntityDetailsOverlayV2 route={route} />
-      </EntityProvider>
-    );
-  };
-
-  return isEntityDetailsOpen ? detailsOverlay() : tablePage();
+  return tablePage();
 };
 
 interface Props {
   route: DynamicModalOverlayReportPageShape;
-  setSidebarHidden: Function;
-  validateOnRender?: boolean;
 }
 
 const sx = {

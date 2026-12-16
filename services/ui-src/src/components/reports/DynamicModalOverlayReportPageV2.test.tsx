@@ -27,8 +27,6 @@ const mockedUseStore = useStore as MockedFunction<typeof useStore>;
 vi.mock("utils/other/useBreakpoint");
 const mockUseBreakpoint = useBreakpoint as MockedFunction<typeof useBreakpoint>;
 
-const mockSetSidebarHidden = vi.fn();
-
 const { dashboardSubtitle, dashboardTitle, enterEntityDetailsButtonText } =
   mockDynamicModalOverlayReportPageJson.verbiage;
 
@@ -37,10 +35,7 @@ const dynamicModalOverlayReportPageComponent = (
 ) => (
   <RouterWrappedComponent>
     <ReportContext.Provider value={mockWpReportContext}>
-      <DynamicModalOverlayReportPageV2
-        route={route as any}
-        setSidebarHidden={mockSetSidebarHidden}
-      />
+      <DynamicModalOverlayReportPageV2 route={route as any} />
     </ReportContext.Provider>
   </RouterWrappedComponent>
 );

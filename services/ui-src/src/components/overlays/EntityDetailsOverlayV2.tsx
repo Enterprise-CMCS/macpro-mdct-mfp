@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -10,37 +10,52 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 // components
-import { CloseOutModal, Form, ReportPageIntro } from "components";
+import {
+  CloseOutModal,
+  Form,
+  ReportContext,
+  ReportPageIntro,
+} from "components";
 // types
 import { FieldValues, UseFormReturn } from "react-hook-form";
 import {
+  AnyObject,
   DynamicModalOverlayReportPageShape,
   EntityShape,
   FormJson,
   ModalOverlayReportPageShape,
+  ReportStatus,
   ReportType,
 } from "types";
 // utils
 import {
+  entityWasUpdated,
+  filterFormData,
+  getEntriesToClear,
   isClosedInitiative,
   isFieldElement,
+  isTableField,
+  setClearedEntriesToDefaultValue,
   toggleOptional,
   translate,
   useStore,
+  waitForAutosavesAndGetReport,
 } from "utils";
 // assets
 import arrowLeftBlue from "assets/icons/icon_arrow_left_blue.svg";
 import previousIcon from "assets/icons/icon_previous_blue.png";
 import { useNavigate, useParams } from "react-router";
 
-export const EntityDetailsOverlayV2 = ({ route }: Props) => {
+export const EntityDetailsOverlayV2 = ({ route, setSidebarHidden }: Props) => {
   const navigate = useNavigate();
-  const { verbiage } = route;
+  const { verbiage, entityType, overlayForm } = route;
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const { updateReport } = useContext(ReportContext);
   const { editable, report } = useStore();
-  const { userIsAdmin, userIsReadOnly } = useStore().user ?? {};
+  const { full_name, userIsAdmin, userIsReadOnly, userIsEndUser, state } =
+    useStore().user ?? {};
   const disabled = Boolean(userIsAdmin || userIsReadOnly || !editable);
-  const { reportType, reportId, pageId, sectionId, subsectionId } = useParams();
+  const { sectionId, subsectionId } = useParams();
   const [form, setForm] = useState<FormJson>({} as FormJson);
 
   const [autosave, setAutosave] = useState<boolean>(true);
@@ -151,42 +166,79 @@ export const EntityDetailsOverlayV2 = ({ route }: Props) => {
   ]);
 
   useEffect(() => {
-    if (sectionId === "initiatives") {
-      const fieldData = report?.fieldData.initiative.find(
-        (initiative: { id: string }) => initiative.id === subsectionId
-      );
-      setCurrentEntity(fieldData);
+    setSidebarHidden(true);
+    const fieldData = report?.fieldData[entityType].find(
+      (initiative: { id: string }) =>
+        (subsectionId ?? sectionId) == initiative.id
+    );
+    setCurrentEntity(fieldData);
 
-      const path = `/${[reportType, reportId, pageId, sectionId].join("/")}`;
-      const overlayForm = (
-        report?.formTemplate.flatRoutes?.find(
-          (route) => route.path === path
-        ) as ModalOverlayReportPageShape
-      )?.overlayForm;
-
+    if (overlayForm) {
       const fields = report?.isCopied
         ? overlayForm.fields
         : overlayForm.fields.filter((f) => !f.forCopyoverOnly);
 
-      if (overlayForm) {
-        const form = {
-          ...overlayForm,
-          fields,
-        };
-        setForm(form);
-        setFormJson(form);
-      }
+      const form = {
+        ...overlayForm,
+        fields,
+      };
+      setForm(form);
+      setFormJson(form);
     }
   }, []);
 
   const closeEntityDetailsOverlay = () => {
     window.scrollTo(0, 0);
-    navigate(`/${reportType}/${reportId}/${pageId}/${sectionId}`);
+    navigate(route.path);
   };
 
-  const onSubmit = () => {
-    setSubmitting(true);
-    setSubmitting(false);
+  const onSubmit = async (enteredData: AnyObject) => {
+    if (userIsEndUser && report) {
+      setSubmitting(true);
+      const latestReport = await waitForAutosavesAndGetReport(report);
+      const reportKeys = {
+        reportType: latestReport.reportType,
+        state,
+        id: latestReport.id,
+      };
+      const currentEntities = [...(latestReport.fieldData[entityType] || [])];
+      const selectedEntityIndex = currentEntities.findIndex(
+        (entity: EntityShape) => entity.id === currentEntity?.id
+      );
+      const nonTableFields = form.fields
+        .filter(isFieldElement)
+        .filter((f) => !isTableField(f));
+      const filteredFormData = filterFormData(enteredData, nonTableFields);
+      const entriesToClear = getEntriesToClear(enteredData, nonTableFields);
+      const newEntity = {
+        ...currentEntities[selectedEntityIndex],
+        ...filteredFormData,
+      };
+      const newEntities = [...currentEntities];
+      newEntities[selectedEntityIndex] = newEntity;
+      newEntities[selectedEntityIndex] = setClearedEntriesToDefaultValue(
+        newEntities[selectedEntityIndex],
+        entriesToClear
+      );
+      const shouldSave = entityWasUpdated(
+        currentEntities[selectedEntityIndex],
+        newEntity
+      );
+      if (shouldSave) {
+        const dataToWrite = {
+          metadata: {
+            status: ReportStatus.IN_PROGRESS,
+            lastAlteredBy: full_name,
+          },
+          fieldData: {
+            [entityType]: newEntities,
+          },
+        };
+        await updateReport(reportKeys, dataToWrite);
+      }
+      setSubmitting(false);
+    }
+    closeEntityDetailsOverlay();
   };
 
   return (
@@ -275,6 +327,7 @@ export const EntityDetailsOverlayV2 = ({ route }: Props) => {
 
 interface Props {
   route: ModalOverlayReportPageShape | DynamicModalOverlayReportPageShape;
+  setSidebarHidden: Function;
 }
 
 const sx = {

@@ -17,6 +17,7 @@ import { ReportType } from "types";
 
 const mockCloseEntityDetailsOverlay = vi.fn();
 const mockOnSubmit = vi.fn();
+const mockSetSidebarHidden = vi.fn();
 
 vi.mock("utils/state/useStore");
 const mockedUseStore = useStore as MockedFunction<typeof useStore>;
@@ -42,7 +43,10 @@ vi.mock("utils/autosave/autosave", () => ({
 const entityDetailsOverlayComponent = () => (
   <RouterWrappedComponent>
     <ReportContext.Provider value={mockWpReportContext}>
-      <EntityDetailsOverlayV2 route={mockModalOverlayReportPageJson} />
+      <EntityDetailsOverlayV2
+        route={mockModalOverlayReportPageJson}
+        setSidebarHidden={mockSetSidebarHidden}
+      />
     </ReportContext.Provider>
   </RouterWrappedComponent>
 );

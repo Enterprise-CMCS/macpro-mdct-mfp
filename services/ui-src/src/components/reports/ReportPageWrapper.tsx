@@ -88,11 +88,10 @@ export const ReportPageWrapper = () => {
 
   useEffect(() => {
     const path = `/${[reportType, reportId, pageId, sectionId, subsectionId].filter(Boolean).join("/")}`;
-
-    setSidebarHidden(!!subsectionId);
     const reportTemplate = report?.formTemplate.flatRoutes!.find(
       (route: ReportRoute) => route.path == path
     );
+    showSidebar();
     if (reportTemplate) {
       setReportTemplate(reportTemplate);
     }
@@ -122,6 +121,7 @@ export const ReportPageWrapper = () => {
             return (
               <EntityDetailsOverlayV2
                 route={route as ModalOverlayReportPageShape}
+                setSidebarHidden={setSidebarHidden}
               />
             );
           } else {
@@ -141,12 +141,20 @@ export const ReportPageWrapper = () => {
         );
       case PageTypes.DYNAMIC_MODAL_OVERLAY:
         if (!hasInitiativesWithEntitySteps(route)) {
-          return (
-            <DynamicModalOverlayReportPageV2
-              route={route as DynamicModalOverlayReportPageShape}
-              setSidebarHidden={setSidebarHidden}
-            />
-          );
+          if (sectionId) {
+            return (
+              <EntityDetailsOverlayV2
+                route={route as DynamicModalOverlayReportPageShape}
+                setSidebarHidden={setSidebarHidden}
+              />
+            );
+          } else {
+            return (
+              <DynamicModalOverlayReportPageV2
+                route={route as DynamicModalOverlayReportPageShape}
+              />
+            );
+          }
         }
 
         return (

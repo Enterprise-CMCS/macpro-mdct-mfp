@@ -179,7 +179,7 @@ export const DashboardPage = ({ reportType, showFilter, modal }: Props) => {
     clearSelectedEntity();
     const reportType = report.reportType.toLowerCase();
     const url = `/${reportType}/${report.id}`;
-    navigate(url, { replace: false });
+    navigate(url);
   };
   const openCreateReportModal = (report?: ReportShape) => {
     let formData = undefined;
