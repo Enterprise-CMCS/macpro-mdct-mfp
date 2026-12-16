@@ -262,6 +262,40 @@ export async function makeAuthenticatedRawRequest(
   }
 }
 
+export async function makeAuthenticatedJwtRequest(
+  endpoint: string,
+  token?: string
+): Promise<RawApiResponse> {
+  const authData = getAuthDataFromEnv("STATE");
+  const headers = generateAPIHeaders(
+    authData,
+    "GET",
+    endpoint,
+    undefined,
+    token
+  );
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
+    });
+    return {
+      status: response.status,
+      statusText: response.statusText,
+      rawText: await response.text(),
+    };
+  } catch (error) {
+    const reason =
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timed out"
+        : "failed due to a transport error";
+    throw new Error(`Authenticated JWT request ${reason}`);
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
