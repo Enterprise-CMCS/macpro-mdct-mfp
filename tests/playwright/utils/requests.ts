@@ -1,6 +1,20 @@
 // TODO: Create a requests directory and break this file into smaller modules
 import { request } from "@playwright/test";
 import * as aws4 from "aws4";
+import {
+  isUserRole,
+  UserRoles,
+} from "../../../services/app-api/utils/types/users";
+import {
+  isStateAbbr,
+  StateAbbr,
+} from "../../../services/app-api/utils/constants/constants";
+
+export interface RawApiResponse {
+  status: number;
+  statusText: string;
+  rawText: string;
+}
 
 interface CompletionStatus {
   [key: string]: boolean | CompletionStatus;
@@ -105,7 +119,8 @@ function generateAPIHeaders(
   authData: AuthData,
   method?: string,
   endpoint?: string,
-  body?: string
+  body?: string,
+  token = authData.idToken
 ): Record<string, string> {
   const now = new Date();
   const amzDate = now.toISOString().replaceAll(/[:-]|\.\d{3}/g, "");
@@ -115,7 +130,7 @@ function generateAPIHeaders(
     "Accept-Language": "en-US,en;q=0.9",
     Origin: authData.origin,
     Referer: authData.href,
-    "x-api-key": authData.idToken,
+    "x-api-key": token,
     "x-amz-security-token": authData.awsSessionToken,
     "x-amz-date": amzDate,
   };
@@ -184,6 +199,34 @@ async function makeAuthenticatedRequest(
   body?: any,
   userType: "ADMIN" | "STATE" = "ADMIN"
 ): Promise<any> {
+  const response = await makeAuthenticatedRawRequest(
+    method,
+    endpoint,
+    body,
+    userType
+  );
+
+  if (response.status < 200 || response.status >= 300) {
+    console.log(`❌ Request failed: ${response.status} ${response.statusText}`);
+    console.log(`📄 Response body: ${response.rawText}`);
+    throw new Error(
+      `API request failed: ${response.status} ${response.statusText} Endpoint: ${endpoint} Response: ${response.rawText}`
+    );
+  }
+
+  if (method === "DELETE") {
+    return null;
+  }
+
+  return JSON.parse(response.rawText);
+}
+
+async function makeAuthenticatedRawRequest(
+  method: "GET" | "PUT" | "POST" | "DELETE",
+  endpoint: string,
+  body?: any,
+  userType: "ADMIN" | "STATE" = "ADMIN"
+): Promise<RawApiResponse> {
   const authData = getAuthDataFromEnv(userType);
   const apiContext = await request.newContext();
 
@@ -195,47 +238,112 @@ async function makeAuthenticatedRequest(
 
     const headers = generateAPIHeaders(authData, method, endpoint, bodyString);
 
-    const requestOptions: any = { headers };
+    const response = await apiContext.fetch(endpoint, {
+      method,
+      headers,
+      data: bodyString,
+      maxRedirects: 0,
+    });
 
-    if (bodyString) {
-      requestOptions.data = bodyString;
-    }
-
-    let response;
-    switch (method) {
-      case "GET":
-        response = await apiContext.get(endpoint, { headers });
-        break;
-      case "PUT":
-        response = await apiContext.put(endpoint, requestOptions);
-        break;
-      case "POST":
-        response = await apiContext.post(endpoint, requestOptions);
-        break;
-      case "DELETE":
-        response = await apiContext.delete(endpoint, { headers });
-        break;
-    }
-
-    if (!response.ok()) {
-      const responseText = await response.text();
-      console.log(
-        `❌ Request failed: ${response.status()} ${response.statusText()}`
-      );
-      console.log(`📄 Response body: ${responseText}`);
-      throw new Error(
-        `API request failed: ${response.status()} ${response.statusText()} Endpoint: ${endpoint} Response: ${responseText}`
-      );
-    }
-
-    if (method === "DELETE") {
-      return null;
-    }
-
-    return await response.json();
+    return {
+      status: response.status(),
+      statusText: response.statusText(),
+      rawText: await response.text(),
+    };
   } finally {
     await apiContext.dispose();
   }
+}
+
+// Node fetch avoids Playwright request logs that can expose credential headers.
+export async function makeAuthenticatedJwtRequest(
+  endpoint: string,
+  token?: string
+): Promise<RawApiResponse> {
+  const authData = getAuthDataFromEnv("STATE");
+  const headers = generateAPIHeaders(
+    authData,
+    "GET",
+    endpoint,
+    undefined,
+    token
+  );
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
+    });
+    return {
+      status: response.status,
+      statusText: response.statusText,
+      rawText: await response.text(),
+    };
+  } catch (error) {
+    const reason =
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timed out"
+        : "failed due to a transport error";
+    throw new Error(`Authenticated JWT request ${reason}`);
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function getStateUserTokenPayload(): {
+  parts: string[];
+  payload: Record<string, unknown>;
+} {
+  const token = getAuthDataFromEnv("STATE").idToken;
+  const parts = token.split(".");
+  const encodedPayload = parts[1];
+  if (parts.length !== 3 || parts.some((part) => !part)) {
+    throw new Error("The state-user ID token has an invalid format");
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(
+      Buffer.from(encodedPayload, "base64url").toString("utf8")
+    );
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new SyntaxError("The state-user ID token has an invalid payload");
+    }
+    throw error;
+  }
+  if (!isRecord(payload)) {
+    throw new Error("The state-user ID token has an invalid payload");
+  }
+  return { parts, payload };
+}
+
+export function getStateUserState(): StateAbbr {
+  const { payload } = getStateUserTokenPayload();
+  const state = payload["custom:cms_state"];
+  if (typeof state !== "string" || !isStateAbbr(state)) {
+    throw new Error("The state-user ID token has an invalid or missing state");
+  }
+  return state;
+}
+
+export function buildForgedJwt(): string {
+  const { parts, payload } = getStateUserTokenPayload();
+  const roles = payload["custom:cms_roles"];
+  if (
+    typeof roles !== "string" ||
+    roles.split(",").find(isUserRole) !== UserRoles.STATE_USER
+  ) {
+    throw new Error("The test user must have the state-user role");
+  }
+  parts[1] = Buffer.from(
+    JSON.stringify({ ...payload, "custom:cms_roles": UserRoles.ADMIN })
+  ).toString("base64url");
+  return parts.join(".");
 }
 
 /**
