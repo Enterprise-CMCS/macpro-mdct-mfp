@@ -241,6 +241,18 @@ const pruneEntityData = (
   return prunedEntities;
 };
 
+const modifyEntityData = (entityData: ReportFieldData[]): ReportFieldData[] => {
+  return entityData.map((entity) => {
+    // In copied report, set closeOutInformation_projectedEndDate to defineInitiative_endDate
+    return entity?.isCopied && entity?.defineInitiative_endDate
+      ? {
+          ...entity,
+          closeOutInformation_projectedEndDate: entity.defineInitiative_endDate,
+        }
+      : entity;
+  });
+};
+
 export async function copyFieldDataFromSource(
   state: State,
   copyFieldDataSourceId: string,
@@ -303,6 +315,9 @@ export async function copyFieldDataFromSource(
           formTemplate.type,
           options
         );
+
+        //For handling any edge cases with report copy over like close out
+        sourceFieldData[key] = modifyEntityData(sourceFieldData[key]);
       } else if (!possibleFields.has(key)) {
         delete sourceFieldData[key];
       }

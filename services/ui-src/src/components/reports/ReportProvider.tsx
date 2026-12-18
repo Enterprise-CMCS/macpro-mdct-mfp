@@ -17,9 +17,11 @@ import {
   getEligibleWorkPlan,
 } from "utils";
 import {
+  CompletionData,
   ErrorVerbiage,
   ReportContextShape,
   ReportKeys,
+  ReportRoute,
   ReportShape,
   ReportType,
 } from "types";
@@ -42,7 +44,6 @@ export const ReportContext = createContext<ReportContextShape>({
   fetchReportForSarCreation: Function,
   // selected report
   clearReportSelection: Function,
-  setReportSelection: Function,
   // selected reports by state
   clearReportsByState: Function,
   releaseReport: Function,
@@ -77,6 +78,41 @@ export const ReportProvider = ({ children }: Props) => {
 
   const hydrateAndSetReport = (report: ReportShape | undefined) => {
     if (report) {
+      localStorage.setItem("selectedReportType", report.reportType);
+      localStorage.setItem("selectedReport", report.id);
+      localStorage.setItem(
+        "selectedReportBasePath",
+        report.formTemplate.basePath
+      );
+      //loop through completionStatus and insert report id into path
+      if (report.completionStatus) {
+        const modifyCompleteStatus = (
+          status: CompletionData
+        ): CompletionData => {
+          return Object.fromEntries(
+            Object.entries(status).map(([key, value]) => [
+              key.split("/").toSpliced(2, 0, report.id).join("/"),
+              typeof value == "object" ? modifyCompleteStatus(value) : value,
+            ])
+          );
+        };
+        report.completionStatus = modifyCompleteStatus(report.completionStatus);
+      }
+
+      //the assumption made is that the report being passed in is always a fresh copy, else this code will become a problem
+      const modifyReportPath = (routes: ReportRoute[]): ReportRoute[] => {
+        return routes.map((route) => {
+          if (route.children) {
+            return { ...route, children: modifyReportPath(route.children) };
+          } else {
+            return {
+              ...route,
+              path: route.path.split("/").toSpliced(2, 0, report.id).join("/"),
+            };
+          }
+        });
+      };
+      report.formTemplate.routes = modifyReportPath(report.formTemplate.routes);
       report.formTemplate.flatRoutes = flattenReportRoutesArray(
         report.formTemplate.routes
       );
@@ -232,16 +268,6 @@ export const ReportProvider = ({ children }: Props) => {
     setEditable(true);
   };
 
-  const setReportSelection = async (report: ReportShape) => {
-    hydrateAndSetReport(report);
-    localStorage.setItem("selectedReportType", report.reportType);
-    localStorage.setItem("selectedReport", report.id);
-    localStorage.setItem(
-      "selectedReportBasePath",
-      report.formTemplate.basePath
-    );
-  };
-
   // USE EFFECT HOOKS
 
   useEffect(() => {
@@ -252,13 +278,11 @@ export const ReportProvider = ({ children }: Props) => {
   }, [reportsByState]);
 
   useEffect(() => {
-    const flatRoutes = report?.formTemplate.flatRoutes ?? [];
     const isReportPage =
-      pathname.includes("export") ||
-      flatRoutes.some((route) => route.path === pathname);
+      pathname.includes("export") || pathname.includes(report?.id!);
 
     setIsReportPage(isReportPage);
-  }, [pathname, report?.formTemplate.flatRoutes]);
+  }, [pathname, report]);
 
   // on first mount, if on report page, fetch report
   useEffect(() => {
@@ -293,7 +317,6 @@ export const ReportProvider = ({ children }: Props) => {
       fetchReportForSarCreation,
       // selected report
       clearReportSelection,
-      setReportSelection,
       // selected reports by state
       clearReportsByState,
       isReportPage,

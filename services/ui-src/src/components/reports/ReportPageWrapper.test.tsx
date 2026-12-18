@@ -20,10 +20,12 @@ import userEvent from "@testing-library/user-event";
 
 const mockUseNavigate = vi.fn();
 const mockUseLocation = vi.fn();
+const mockUseParams = vi.fn();
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal()),
   useNavigate: () => mockUseNavigate,
   useLocation: () => mockUseLocation(),
+  useParams: () => mockUseParams(),
 }));
 
 vi.mock("utils/state/useStore");
@@ -51,27 +53,41 @@ const ReportPageWrapperComponent = (
   </RouterWrappedComponent>
 );
 
+const runMocks = (location: { pathname: string }) => {
+  vi.clearAllMocks();
+
+  const pageId = location.pathname.split("/").at(-1);
+  mockUseLocation.mockReturnValue(mockLocations.standard);
+  mockUseParams.mockReturnValue({
+    reportType: "",
+    reportId: "mock",
+    pageId: pageId,
+  });
+};
+
 describe("<ReportPageWrapper />", () => {
   describe("Test ReportPageWrapper view", () => {
-    test("ReportPageWrapper StandardFormSection view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.standard);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper StandardFormSection view renders", async () => {
+      runMocks(mockLocations.standard);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
         screen.getByText(mockStandardReportPageJson.verbiage.intro.section)
       ).toBeVisible();
     });
 
-    test("ReportPageWrapper DrawerSection view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.drawer);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper DrawerSection view renders", async () => {
+      runMocks(mockLocations.drawer);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
-        screen.getByText(mockDrawerReportPageJson.verbiage.dashboardTitle)
+        await screen.findByText(
+          mockDrawerReportPageJson.verbiage.dashboardTitle
+        )
       ).toBeVisible();
     });
 
-    test("ReportPageWrapper ModalDrawerReportPage view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalDrawer);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper ModalDrawerReportPage view renders", async () => {
+      runMocks(mockLocations.modalDrawer);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
         screen.getByRole("button", {
           name: mockModalDrawerReportPageJson.verbiage.addEntityButtonText,
@@ -80,8 +96,8 @@ describe("<ReportPageWrapper />", () => {
     });
 
     test("ReportPageWrapper loads ModalOverlayReportPageV2 for route without entitySteps", async () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalOverlay);
-      render(ReportPageWrapperComponent);
+      runMocks(mockLocations.modalOverlay);
+      await act(async () => render(ReportPageWrapperComponent));
 
       const enterDetailsButton = screen.getByRole("button", {
         name: mockModalDrawerReportPageJson.verbiage
@@ -99,8 +115,8 @@ describe("<ReportPageWrapper />", () => {
     });
 
     test("ReportPageWrapper loads ModalOverlayReportPageV1 for route with entitySteps", async () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalOverlayEntitySteps);
-      render(ReportPageWrapperComponent);
+      runMocks(mockLocations.modalOverlayEntitySteps);
+      await act(async () => render(ReportPageWrapperComponent));
 
       const enterDetailsButton = screen.getByRole("button", {
         name: mockModalDrawerReportPageJson.verbiage
@@ -117,18 +133,17 @@ describe("<ReportPageWrapper />", () => {
       expect(backButton).not.toBeInTheDocument();
     });
 
-    test("ReportPageWrapper ModalOverlayReportPage view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalOverlay);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper ModalOverlayReportPage view renders", async () => {
+      runMocks(mockLocations.modalOverlay);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
         screen.getByText(mockModalOverlayReportPageJson.verbiage.intro.section)
       ).toBeVisible();
     });
 
     test("ReportPageWrapper loads DynamicModalOverlayReportPageV2 for route without entitySteps", async () => {
-      mockUseLocation.mockReturnValue(mockLocations.dynamicModalOverlay);
-      render(ReportPageWrapperComponent);
-
+      runMocks(mockLocations.dynamicModalOverlay);
+      await act(async () => render(ReportPageWrapperComponent));
       const enterDetailsButton = screen.getByRole("button", {
         name: mockModalDrawerReportPageJson.verbiage
           .enterEntityDetailsButtonText,
@@ -145,10 +160,8 @@ describe("<ReportPageWrapper />", () => {
     });
 
     test("ReportPageWrapper loads DynamicModalOverlayReportPageV1 for route with entitySteps", async () => {
-      mockUseLocation.mockReturnValue(
-        mockLocations.dynamicModalOverlayEntitySteps
-      );
-      render(ReportPageWrapperComponent);
+      runMocks(mockLocations.dynamicModalOverlayEntitySteps);
+      await act(async () => render(ReportPageWrapperComponent));
 
       const enterDetailsButton = screen.getByRole("button", {
         name: mockModalDrawerReportPageJson.verbiage
@@ -165,9 +178,9 @@ describe("<ReportPageWrapper />", () => {
       expect(dashboard).toBeVisible();
     });
 
-    test("ReportPageWrapper DynamicModalOverlayReportPage view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.dynamicModalOverlay);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper DynamicModalOverlayReportPage view renders", async () => {
+      runMocks(mockLocations.dynamicModalOverlay);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
         screen.getByText(
           mockDynamicModalOverlayReportPageJson.verbiage.intro.section
@@ -175,9 +188,9 @@ describe("<ReportPageWrapper />", () => {
       ).toBeVisible();
     });
 
-    test("ReportPageWrapper ReviewSubmitPage view renders", () => {
-      mockUseLocation.mockReturnValue(mockLocations.reviewSubmit);
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper ReviewSubmitPage view renders", async () => {
+      runMocks(mockLocations.reviewSubmit);
+      await act(async () => render(ReportPageWrapperComponent));
       expect(screen.getByTestId("review-submit-page")).toBeVisible();
     });
   });
@@ -185,9 +198,9 @@ describe("<ReportPageWrapper />", () => {
   describe("Test ReportPageWrapper functionality", () => {
     afterEach(() => vi.clearAllMocks());
 
-    test("ReportPageWrapper doesn't display report if no matching report route template", () => {
-      mockUseLocation.mockReturnValue({ pathname: "" });
-      render(ReportPageWrapperComponent);
+    test("ReportPageWrapper doesn't display report if no matching report route template", async () => {
+      runMocks({ pathname: "" });
+      await act(async () => render(ReportPageWrapperComponent));
       expect(
         screen.queryByText(mockStandardReportPageJson.verbiage.intro.section)
       ).toBeNull();
@@ -210,37 +223,37 @@ describe("<ReportPageWrapper />", () => {
 
   describe("standard", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.standard);
+      runMocks(mockLocations.standard);
     });
   });
 
   describe("drawer", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.drawer);
+      runMocks(mockLocations.drawer);
     });
   });
 
   describe("modalDrawer", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalDrawer);
+      runMocks(mockLocations.modalDrawer);
     });
   });
 
   describe("modalOverlay", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.modalOverlay);
+      runMocks(mockLocations.modalOverlay);
     });
   });
 
   describe("dynamicModalOverlay", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.dynamicModalOverlay);
+      runMocks(mockLocations.dynamicModalOverlay);
     });
   });
 
   describe("reviewSubmit", () => {
     testA11yAct(ReportPageWrapperComponent, () => {
-      mockUseLocation.mockReturnValue(mockLocations.reviewSubmit);
+      runMocks(mockLocations.reviewSubmit);
     });
   });
 });
