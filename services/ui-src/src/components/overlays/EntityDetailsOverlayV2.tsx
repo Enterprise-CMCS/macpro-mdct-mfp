@@ -157,7 +157,7 @@ export const EntityDetailsOverlayV2 = ({
 
   useEffect(() => {
     if (selectedEntity) setCurrentEntity(selectedEntity as EntityShape);
-  }, [selectedEntity?.id, selectedEntity?.isInitiativeClosed]);
+  }, [selectedEntity]);
 
   return (
     <Box>
