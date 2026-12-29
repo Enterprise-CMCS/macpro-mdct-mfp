@@ -3,7 +3,12 @@ import { Box, Button, Flex, Text, Spinner } from "@chakra-ui/react";
 // types
 import { ReportMetadataShape, ReportType, SxObject } from "types";
 // utils
-import { convertDateUtcToEt, isArchivable, prettifyChoices } from "utils";
+import {
+  convertDateUtcToEt,
+  formatDashboardDueDate,
+  isArchivable,
+  prettifyChoices,
+} from "utils";
 import { getStatus, copyOverSubText } from "./DashboardTable";
 
 export const MobileDashboardTable = ({
@@ -164,7 +169,7 @@ const DateFields = ({ report, reportType, isAdmin }: DateFieldProps) => {
         reportType !== ReportType.FINANCIAL_REPORT && (
           <Box sx={sx.editDate}>
             <Text sx={sx.label}>Due date</Text>
-            <Text>{convertDateUtcToEt(report.dueDate)}</Text>
+            <Text>{formatDashboardDueDate(report.dueDate)}</Text>
           </Box>
         )}
       <Box>

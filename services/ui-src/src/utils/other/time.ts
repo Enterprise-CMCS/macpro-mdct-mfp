@@ -74,7 +74,7 @@ export const convertDateEtToUtc = (date: string): number => {
  * Converts passed UTC datetime to ET date
  * returns -> ET date in format mm/dd/yyyy
  */
-export const convertDateUtcToEt = (date: number): string => {
+export const convertDateUtcToEt = (date: number | string): string => {
   const convertedDate = date;
   const easternDatetime = toZonedTime(
     new Date(convertedDate),
@@ -87,6 +87,22 @@ export const convertDateUtcToEt = (date: number): string => {
 
   // month + 1 because Date object months are zero-indexed
   return `${month}/${day}/${year}`;
+};
+
+/*
+ * Displays a report due date
+ * Stored MM/DD/YYYY due dates are calendar dates and are returned unchanged.
+ * Numeric timestamps are converted to an ET date.
+ */
+export const formatDashboardDueDate = (dueDate: number | string): string => {
+  if (typeof dueDate === "string") {
+    if (/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(dueDate)) {
+      return dueDate;
+    }
+    // Preserve the previous behavior for any other string values
+    return convertDateUtcToEt(dueDate);
+  }
+  return convertDateUtcToEt(dueDate);
 };
 
 /*

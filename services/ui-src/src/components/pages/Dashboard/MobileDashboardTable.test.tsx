@@ -255,5 +255,38 @@ describe("<MobileDashboardTable />", () => {
       ).not.toBeInTheDocument();
     });
   });
+  describe("Due date", () => {
+    beforeEach(() => {
+      vi.stubEnv("TZ", "Pacific/Guam");
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    const renderDates = (dueDate: number | string) => {
+      const lastAltered = Date.UTC(2026, 5, 15, 16, 0, 0);
+      render(
+        mobileDashboardTable({
+          reportsByState: [{ ...mockWPFullReport, dueDate, lastAltered }],
+        })
+      );
+    };
+
+    test("should display a stored due date without shifting it", () => {
+      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(
+        "Pacific/Guam"
+      );
+      renderDates("05/01/2026");
+      expect(screen.getByText("05/01/2026")).toBeVisible();
+      expect(screen.getByText("06/15/2026")).toBeVisible();
+    });
+
+    test("should display a numeric due date in Eastern time", () => {
+      renderDates(Date.UTC(2026, 4, 1, 2, 0, 0));
+      expect(screen.getByText("04/30/2026")).toBeVisible();
+    });
+  });
+
   testA11yAct(mobileDashboardTable());
 });
