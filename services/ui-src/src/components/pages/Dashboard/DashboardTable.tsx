@@ -11,7 +11,12 @@ import {
   TableContentShape,
 } from "types";
 // utils
-import { convertDateUtcToEt, isArchivable, prettifyChoices } from "utils";
+import {
+  convertDateUtcToEt,
+  formatDashboardDueDate,
+  isArchivable,
+  prettifyChoices,
+} from "utils";
 
 export const DashboardTable = ({
   reportsByState,
@@ -275,7 +280,7 @@ const DateFields = ({ report, reportType, isAdmin }: DateFieldProps) => {
       {!!reportType &&
         !isAdmin &&
         reportType !== ReportType.FINANCIAL_REPORT && (
-          <Td>{convertDateUtcToEt(report.dueDate)}</Td>
+          <Td>{formatDashboardDueDate(report.dueDate)}</Td>
         )}
       <Td>{convertDateUtcToEt(report.lastAltered)}</Td>
     </>

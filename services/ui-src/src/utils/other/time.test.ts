@@ -6,6 +6,7 @@ import {
   convertDateEtToUtc,
   convertDateTimeEtToUtc,
   convertDateUtcToEt,
+  formatDashboardDueDate,
   getLocalHourMinuteTime,
   midnight,
   noon,
@@ -69,6 +70,35 @@ describe("utils/time", () => {
       const result = convertDateUtcToEt(testDate.utcMS);
       expect(result).toBe(testDate.etFormattedString);
     });
+  });
+
+  describe("formatDashboardDueDate()", () => {
+    test("returns a stored MM/DD/YYYY due date unchanged", () => {
+      expect(formatDashboardDueDate("05/01/2026")).toBe("05/01/2026");
+      expect(formatDashboardDueDate("01/01/2027")).toBe("01/01/2027");
+    });
+
+    test("converts a numeric timestamp to an ET date", () => {
+      expect(formatDashboardDueDate(testDate.utcMS)).toBe(
+        testDate.etFormattedString
+      );
+      expect(formatDashboardDueDate(testDate.utcMS - 1)).toBe("12/31/2021");
+    });
+
+    test.each(["Pacific/Guam", "America/New_York", "Pacific/Honolulu"])(
+      "preserves stored due dates in %s",
+      (timeZone) => {
+        vi.stubEnv("TZ", timeZone);
+        try {
+          expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(
+            timeZone
+          );
+          expect(formatDashboardDueDate("05/01/2026")).toBe("05/01/2026");
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      }
+    );
   });
 
   describe("checkDateRangeStatus()", () => {
